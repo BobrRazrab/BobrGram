@@ -4501,6 +4501,16 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     }
 
     public void sendMessage(SendMessageParams sendMessageParams) {
+        if (sendMessageParams != null && sendMessageParams.message != null) {
+            String _m = sendMessageParams.message.trim();
+            if (_m.equalsIgnoreCase(".плотина")) {
+                sendMessageParams.message = "🦫 [BobrGram] Строю плотину в этом чате... ██████████ 100% Готово!";
+            } else if (_m.equalsIgnoreCase(".хомячки")) {
+                sendMessageParams.message = "блатные хомячки";
+            } else if (_m.toLowerCase().startsWith(".бобр ") && _m.length() > 6) {
+                sendMessageParams.message = "🦫 Бобр вещает: " + _m.substring(6).trim() + " (плотина одобряет!)";
+            }
+        }
         final SendMessageChatArguments sendMessageChatArguments = sendMessageParams.sendMessageChatArguments != null ?
                 sendMessageParams.sendMessageChatArguments : SendMessageChatArguments.EMPTY;
         String message = sendMessageParams.message;
