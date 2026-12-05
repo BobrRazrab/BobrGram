@@ -31,6 +31,16 @@ jobs:
           if [ ! -f TMessagesProj/nagramxturbo.jks ]; then
             keytool -genkeypair -v -keystore TMessagesProj/nagramxturbo.jks -alias nagramxturbo -keyalg RSA -keysize 2048 -validity 10000 -storepass nagramxturbo -keypass nagramxturbo -dname "CN=BobrGram,O=Bobr,C=RU"
           fi
+          cat << EOF >> local.properties
+storeFile=nagramxturbo.jks
+storePassword=nagramxturbo
+keyAlias=nagramxturbo
+keyPassword=nagramxturbo
+RELEASE_STORE_FILE=nagramxturbo.jks
+RELEASE_STORE_PASSWORD=nagramxturbo
+RELEASE_KEY_ALIAS=nagramxturbo
+RELEASE_KEY_PASSWORD=nagramxturbo
+EOF
           python3 -c 'import json, os; p="TMessagesProj/google-services.json"; os.path.exists(p) or json.dump({"project_info":{"project_number":"123456789","project_id":"bobrgram"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789:android:abcdef123456","android_client_info":{"package_name":"ru.bobr.bobrgram"}},"api_key":[{"current_key":"AIzaSyDummyKeyForBuild123456789"}]},{"client_info":{"mobilesdk_app_id":"1:123456789:android:abcdef123456","android_client_info":{"package_name":"nu.gpu.nagramxturbo"}},"api_key":[{"current_key":"AIzaSyDummyKeyForBuild123456789"}]}]}, open(p,"w"))'
       - name: Tune Gradle memory
         run: |
