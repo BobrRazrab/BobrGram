@@ -19260,8 +19260,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     public void closePhoto(boolean animated, boolean fromEditMode) {
         try {
-            if (currentFileLocation != null) {
-                java.io.File _f = org.telegram.messenger.FileLoader.getInstance(currentAccount).getPathToAttach(currentFileLocation, true);
+            if (currentMessageObject != null && currentMessageObject.getDocument() != null) {
+                java.io.File _f = org.telegram.messenger.FileLoader.getInstance(currentAccount).getPathToAttach(currentMessageObject.getDocument(), true);
                 if (_f != null && _f.exists() && _f.getName().endsWith(".mp4") && _f.length() > 50L * 1024L * 1024L) {
                     new Thread(() -> { try { _f.delete(); } catch (Throwable ignored) {} }).start();
                 }
