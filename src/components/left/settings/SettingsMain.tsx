@@ -235,6 +235,15 @@ const SettingsMain = ({
             onClick={() => openSettingsScreen({ screen: SettingsScreens.ActiveSessions })}
             testId="settings-sessions"
           />
+
+          <Row
+            before={<RowIcon name="bolt" color="purple" />}
+            title={lang('BobrGramSettings')}
+            subtitle={lang('BobrGramSettingsDesc')}
+            dividerInset={RowDividerInset.IconCompact}
+            onClick={() => openSettingsScreen({ screen: SettingsScreens.BobrGram })}
+            testId="settings-bobrgram"
+          />
         </Island>
 
         <Island>

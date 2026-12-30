@@ -80,7 +80,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
     HTTPS_KEY_PATH: httpsKeyPath = '',
   } = env;
   const appEnv = env.APP_ENV || (mode === 'development' ? 'development' : 'production');
-  const defaultAppTitle = `Telegram${appEnv !== 'production' ? ' Beta' : ''}`;
+  const defaultAppTitle = `BobrGram${appEnv !== 'production' ? ' Beta' : ''}`;
   const baseUrl = env.BASE_URL || PRODUCTION_URL;
   const appTitle = env.APP_TITLE || defaultAppTitle;
   const isProductionApp = appEnv === 'production';
@@ -220,6 +220,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
       host: '0.0.0.0',
       port: 1234,
       strictPort: true,
+      allowedHosts: true,
       headers: responseHeaders,
       https: getHttpsConfig(httpsCertPath, httpsKeyPath),
       warmup: {

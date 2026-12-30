@@ -201,7 +201,7 @@
 "ChannelStatsOverviewViewsPerPost" = "Views Per Post";
 "ChannelStatsOverviewSharesPerPost" = "Shares Per Post";
 "WrongNumber" = "Wrong number?";
-"SentAppCode" = "We've sent the code to the **Telegram** app on your other device.";
+"SentAppCode" = "We've sent the code to the **BobrGram** app on your other device.";
 "LoginJustSentSms" = "We've sent you a code via SMS. Please enter it above.";
 "Code" = "Code";
 "Open" = "Open";
@@ -213,8 +213,8 @@
 "LoginPhonePlaceholder" = "Your phone number";
 "LoginNext" = "Next";
 "LoginQRLogin" = "Log in by QR Code";
-"LoginQRTitle" = "Log in to Telegram by QR Code";
-"LoginQRHelp1" = "Open Telegram on your phone";
+"LoginQRTitle" = "Log in to BobrGram by QR Code";
+"LoginQRHelp1" = "Open BobrGram on your phone";
 "LoginQRHelp2" = "Go to **Settings** > **Devices** > **Add Device**";
 "LoginQRHelp3" = "Point your phone at this screen to confirm login";
 "LoginQRCancel" = "Log in by phone number";
@@ -529,7 +529,11 @@
 "AuthSessionsViewLocationInfo" = "This location estimate is based on the IP address and may not always be accurate.";
 "AuthSessionsLogOutApplications" = "Disconnect All Websites";
 "AuthKeepSignedIn" = "Keep me signed in";
-"AuthTitle" = "Telegram";
+"AuthTitle" = "BobrGram";
+"BobrGramSettings" = "BobrGram Settings";
+"BobrGramSettingsDesc" = "BobrGram mod preferences";
+"BobrGramMode" = "BobrGram Mode";
+"BobrGramModeDesc" = "Applies the BobrGram look and feel across the app";
 "ClearOtherWebSessionsHelp" = "You can log in on websites that support signing in with Telegram.";
 "AreYouSureWebSessions" = "Are you sure you want to disconnect all websites where you logged in with Telegram?";
 "AutodownloadSizeLimitUpTo" = "up to {limit}";

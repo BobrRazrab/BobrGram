@@ -413,6 +413,10 @@ export interface LangPair {
   'AuthSessionsLogOutApplications': undefined;
   'AuthKeepSignedIn': undefined;
   'AuthTitle': undefined;
+  'BobrGramSettings': undefined;
+  'BobrGramSettingsDesc': undefined;
+  'BobrGramMode': undefined;
+  'BobrGramModeDesc': undefined;
   'ClearOtherWebSessionsHelp': undefined;
   'AreYouSureWebSessions': undefined;
   'AutoDownloadMaxFileSize': undefined;
