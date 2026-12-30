@@ -35,6 +35,7 @@ import useLastCallback from '../../../hooks/useLastCallback';
 import Icon from '../../common/icons/Icon';
 import MainMenuDropdown from '../../common/MainMenuDropdown';
 import PeerChip from '../../common/PeerChip';
+import BrilliantChessModal from '../../modals/brilliantChess/BrilliantChessModal';
 import StoryToggler from '../../story/StoryToggler';
 import Button from '../../ui/Button';
 import SearchInput from '../../ui/SearchInput';
@@ -123,6 +124,7 @@ const LeftMainHeader = ({
   const lang = useLang();
   const { isMobile } = useAppLayout();
   const [isGhostModeEnabled, setIsGhostModeEnabled] = useState(getIsGhostModeEnabled);
+  const [isBrilliantOpen, setIsBrilliantOpen] = useState(false);
 
   useEffect(() => subscribeToGhostMode(setIsGhostModeEnabled), []);
 
@@ -218,6 +220,14 @@ const LeftMainHeader = ({
 
   const handleGhostModeToggle = useLastCallback(() => {
     setGhostMode({ isEnabled: !isGhostModeEnabled });
+  });
+
+  const handleBrilliantOpen = useLastCallback(() => {
+    setIsBrilliantOpen(true);
+  });
+
+  const handleBrilliantClose = useLastCallback(() => {
+    setIsBrilliantOpen(false);
   });
 
   const handleLockScreen = useLastCallback(() => {
@@ -333,6 +343,21 @@ const LeftMainHeader = ({
             onClick={handleGhostModeToggle}
           />
         </div>
+        <div className="search-yielding-button brilliant-launcher" inert={isSearchRelevant}>
+          <Button
+            round
+            ripple={!isMobile}
+            size="smaller"
+            color="translucent"
+            className="brilliant-launcher-button"
+            ariaLabel="!!BRILLIANT!!"
+            testId="brilliant-chess-button"
+            onClick={handleBrilliantOpen}
+          >
+            !!
+          </Button>
+          <span className="brilliant-tooltip" role="tooltip" aria-hidden="true">!!BRILLIANT!!</span>
+        </div>
         {isNewsFeedAvailable && (
           <div className="search-yielding-button news-toggle-wrapper" inert={isSearchRelevant}>
             <Button
@@ -378,6 +403,7 @@ const LeftMainHeader = ({
           />
         </ShowTransition>
       </div>
+      <BrilliantChessModal isOpen={isBrilliantOpen} onClose={handleBrilliantClose} />
     </div>
   );
 };

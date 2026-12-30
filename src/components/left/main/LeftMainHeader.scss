@@ -1,7 +1,7 @@
 @use "../../../styles/mixins";
 
 // Room for the menu, the search with story avatars and the feed's button, then for each button after them
-$news-toggle-room: 14.6875rem;
+$news-toggle-room: 17.6875rem;
 $header-button-room: 3rem;
 
 .LeftMainHeader {
@@ -149,6 +149,48 @@ $header-button-room: 3rem;
     &.active {
       background-color: var(--color-primary-tint);
     }
+  }
+
+  .brilliant-launcher {
+    position: relative;
+  }
+
+  .brilliant-launcher-button {
+    margin-inline-start: 0.5rem;
+    font-weight: 800;
+    color: #073c3a;
+    background-color: #20c9b0;
+
+    &:hover,
+    &:focus-visible {
+      background-color: #35ddc2;
+    }
+  }
+
+  .brilliant-tooltip {
+    pointer-events: none;
+
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 0.375rem);
+    right: 0;
+
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+
+    font-size: 0.6875rem;
+    color: #fff;
+    white-space: nowrap;
+
+    opacity: 0;
+    background: #073c3a;
+
+    transition: opacity 0.15s;
+  }
+
+  .brilliant-launcher:hover .brilliant-tooltip,
+  .brilliant-launcher:focus-within .brilliant-tooltip {
+    opacity: 1;
   }
 
   // Kept at the end of its box, so a button stays inside the header while the box collapses
