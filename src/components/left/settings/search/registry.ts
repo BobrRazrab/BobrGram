@@ -150,6 +150,13 @@ export const SETTINGS_SEARCH_SECTIONS: SettingsSearchSection[] = [
     iconBg: 'blue',
     requires: 'isNewsFeedAvailable',
   },
+  {
+    screen: SettingsScreens.BobrGram,
+    parent: SettingsScreens.Main,
+    titleKey: 'BobrGramSettings',
+    icon: 'bolt',
+    iconBg: 'purple',
+  },
 
   {
     screen: SettingsScreens.GeneralChatBackground,

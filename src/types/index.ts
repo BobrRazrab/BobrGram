@@ -330,6 +330,7 @@ export enum SettingsScreens {
   KeyboardShortcuts,
   Speech,
   News,
+  BobrGram,
 }
 
 export type StickerSetOrReactionsSetOrRecent = Pick<ApiStickerSet, (
