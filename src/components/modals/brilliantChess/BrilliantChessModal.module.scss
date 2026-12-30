@@ -1,0 +1,536 @@
+.root {
+  --brilliant: #20c9b0;
+  --brilliant-soft: #d8fff5;
+  --brilliant-ink: #073c3a;
+}
+
+.dialog {
+  width: min(34rem, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 16px;
+
+  color: var(--brilliant-soft);
+
+  background: var(--brilliant-ink);
+}
+
+.title {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--brilliant);
+  letter-spacing: 1px;
+}
+
+.closeButton {
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+
+  font-size: 24px;
+  line-height: 1;
+  color: var(--brilliant-soft);
+
+  background: rgb(255 255 255 / 10%);
+
+  &:hover,
+  &:focus-visible {
+    color: var(--brilliant-ink);
+    background: var(--brilliant);
+  }
+}
+
+.content {
+  position: relative;
+  padding: 0 16px 16px;
+  color: var(--color-text);
+  background: var(--color-background);
+}
+
+.game {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.progressRow,
+.statusRow {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.puzzleBar,
+.bossBar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.puzzleBar {
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.puzzleTitle {
+  color: var(--color-text);
+}
+
+.bossBar {
+  padding: 10px;
+  border: 1px solid rgb(32 201 176 / 35%);
+  border-radius: 10px;
+  background: rgb(32 201 176 / 8%);
+}
+
+.bossDescription {
+  margin: 3px 0 0;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.bossBadge {
+  flex-shrink: 0;
+
+  padding: 6px 8px;
+  border-radius: 6px;
+
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--brilliant-ink);
+  white-space: nowrap;
+
+  background: var(--brilliant);
+}
+
+.boardFrame {
+  padding: 10px;
+  border-radius: 8px;
+  background: #292724;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+
+.boardTools {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+
+.arrowModeButton {
+  touch-action: manipulation;
+  cursor: pointer;
+
+  padding: 4px 8px;
+  border: 1px solid rgb(32 201 176 / 45%);
+  border-radius: 6px;
+
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--brilliant);
+
+  background: rgb(32 201 176 / 8%);
+
+  &:hover,
+  &:focus-visible {
+    background: rgb(32 201 176 / 18%);
+  }
+}
+
+.arrowModeButtonActive {
+  color: var(--brilliant-ink);
+  background: var(--brilliant);
+}
+
+.board {
+  position: relative;
+
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  border-radius: 2px;
+}
+
+.arrowModeBoard {
+  touch-action: none;
+}
+
+.arrowOverlay,
+.arrowGroup {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+
+.arrowOverlay {
+  z-index: 5;
+}
+
+.arrowLine,
+.arrowHead {
+  pointer-events: none;
+  position: absolute;
+  background: var(--brilliant);
+}
+
+.arrowLine {
+  transform-origin: 0 50%;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 999px;
+}
+
+.arrowHead {
+  aspect-ratio: 1;
+  width: 5%;
+  min-width: 12px;
+  max-width: 24px;
+
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.arrowDanger .arrowLine,
+.arrowDanger .arrowHead {
+  background: #ff5c5c;
+}
+
+.square {
+  cursor: pointer;
+
+  position: relative;
+
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+
+  font: inherit;
+
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lightSquare {
+  background: #eeeed2;
+}
+
+.darkSquare {
+  background: #769656;
+}
+
+.lastMoveSquare {
+  box-shadow: inset 0 0 0 3px rgb(247 209 84 / 45%);
+}
+
+.selectedSquare {
+  background: #e4e89a;
+  box-shadow: inset 0 0 0 2px #b7c94a;
+}
+
+.checkedSquare {
+  background: radial-gradient(circle, #e66b6b 0%, #e66b6b 45%, transparent 72%);
+}
+
+.legalEmptySquare::after {
+  content: "";
+
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+
+  aspect-ratio: 1;
+  width: 22%;
+  border-radius: 50%;
+
+  background: rgb(25 45 35 / 28%);
+}
+
+.captureSquare::after {
+  pointer-events: none;
+  content: "";
+
+  position: absolute;
+  z-index: 2;
+  inset: 7%;
+
+  border: 3px solid rgb(25 45 35 / 48%);
+  border-radius: 50%;
+}
+
+.pieceImage {
+  pointer-events: none;
+
+  position: relative;
+  z-index: 1;
+
+  display: block;
+
+  width: 88%;
+  height: 88%;
+
+  object-fit: contain;
+}
+
+.rankCoordinate,
+.fileCoordinate {
+  pointer-events: none;
+
+  position: absolute;
+  z-index: 3;
+
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  color: #252525;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 45%);
+}
+
+.rankCoordinate {
+  top: 3px;
+  left: 3px;
+}
+
+.fileCoordinate {
+  right: 3px;
+  bottom: 3px;
+}
+
+.brilliantMarker {
+  pointer-events: none;
+
+  position: absolute;
+  z-index: 4;
+  top: 2px;
+  right: 3px;
+
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1;
+  color: #20e0c2;
+  text-shadow: 0 0 5px #073c3a, 0 0 10px rgb(32 224 194 / 65%);
+
+  animation: brilliant-marker-pulse 900ms ease-in-out infinite alternate;
+}
+
+@keyframes brilliant-marker-pulse {
+  from {
+    transform: scale(0.9);
+    opacity: 0.65;
+  }
+
+  to {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+}
+
+.status,
+.chatName {
+  font-weight: 700;
+  color: var(--brilliant);
+}
+
+.evaluation {
+  text-align: right;
+}
+
+.message {
+  min-height: 36px;
+  margin: 0;
+
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+}
+
+.chat {
+  padding: 10px;
+  border-inline-start: 3px solid var(--brilliant);
+  border-radius: 6px;
+
+  font-size: 13px;
+  color: var(--color-text);
+
+  background: var(--color-background-secondary);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hint {
+  margin: 0;
+  padding: 10px;
+  border-radius: 6px;
+
+  font-size: 13px;
+  color: var(--brilliant-ink);
+
+  background: var(--brilliant-soft);
+}
+
+.instructions {
+  margin: 0;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.overlay {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 16px;
+
+  background: rgb(3 20 24 / 88%);
+}
+
+.overlayCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+
+  width: 100%;
+  max-width: 300px;
+  padding: 20px;
+  border: 2px solid var(--brilliant);
+  border-radius: 16px;
+
+  color: #fff;
+  text-align: center;
+
+  background: #102f32;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 35%);
+
+  :global(.Button) {
+    width: 100%;
+  }
+}
+
+.brilliantBanner {
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--brilliant);
+  text-shadow: 0 0 16px rgb(32 201 176 / 55%);
+  letter-spacing: 1px;
+
+  animation: brilliant-banner 700ms ease-in-out infinite alternate;
+}
+
+@keyframes brilliant-banner {
+  from {
+    transform: scale(0.94) rotate(-2deg);
+    opacity: 0.7;
+  }
+
+  to {
+    transform: scale(1.06) rotate(2deg);
+    opacity: 1;
+  }
+}
+
+.overlayTitle {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.2;
+  color: var(--brilliant);
+}
+
+.memeQuotes {
+  font-size: 13px;
+  color: var(--brilliant-soft);
+}
+
+.memeQuote {
+  margin: 4px 0;
+}
+
+.victoryVideo {
+  display: block;
+
+  width: 100%;
+  max-height: 180px;
+  border-radius: 8px;
+
+  object-fit: contain;
+  background: #000;
+}
+
+@media (max-width: 480px) {
+  .dialog {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+
+  .header {
+    padding: 12px;
+  }
+
+  .content {
+    padding: 0 10px 12px;
+  }
+
+  .game {
+    gap: 9px;
+  }
+
+  .boardFrame {
+    padding: 5px;
+  }
+
+  .progressRow {
+    font-size: 11px;
+  }
+
+  .bossBadge {
+    font-size: 10px;
+  }
+
+  .overlay {
+    padding: 10px;
+  }
+
+  .overlayCard {
+    padding: 16px;
+  }
+}
