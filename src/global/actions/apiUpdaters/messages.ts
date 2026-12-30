@@ -14,6 +14,7 @@ import { ARCHIVED_FOLDER_ID, SERVICE_NOTIFICATIONS_USER_ID } from '../../../conf
 import { areDeepEqual } from '../../../util/areDeepEqual';
 import { makeMessageTrackKey, makeScheduledMessageTrackKey } from '../../../util/audioPlayback/mediaPool';
 import * as playbackController from '../../../util/audioPlayback/playbackController';
+import { isAntiDeleteMessagesEnabled } from '../../../util/bobrGram';
 import { isChannelId, isUserId } from '../../../util/entities/ids';
 import { getCurrentTabId } from '../../../util/establishMultitabRole';
 import {
@@ -979,6 +980,12 @@ addActionHandler('apiUpdate', (global, actions, update): ActionReturnType => {
     case 'deleteMessages': {
       const { ids, chatId } = update;
 
+      if (isAntiDeleteMessagesEnabled()) {
+        global = preserveDeletedMessages(global, chatId, ids);
+        setGlobal(global);
+        break;
+      }
+
       deleteMessages(global, chatId, ids, actions);
       break;
     }
@@ -1666,6 +1673,35 @@ export function deleteThread<T extends GlobalState>(
   }
 
   deleteMessages(global, chatId, unique([...messageIds, ...storedIds]), actions);
+}
+
+function preserveDeletedMessages<T extends GlobalState>(
+  global: T, chatId: string | undefined, ids: number[],
+) {
+  const chatIds = new Set<string>();
+
+  if (chatId) {
+    chatIds.add(chatId);
+  } else {
+    ids.forEach((id) => {
+      const commonBoxChatId = selectCommonBoxChatId(global, id);
+      if (commonBoxChatId) chatIds.add(commonBoxChatId);
+    });
+  }
+
+  chatIds.forEach((storedChatId) => {
+    ids.forEach((id) => {
+      const message = selectChatMessage(global, storedChatId, id);
+      if (!message || (message.isDeletedLocally && !message.isDeleting)) return;
+
+      global = updateChatMessage(global, storedChatId, id, {
+        isDeletedLocally: true,
+        isDeleting: undefined,
+      }, true);
+    });
+  });
+
+  return global;
 }
 
 export function deleteMessages<T extends GlobalState>(

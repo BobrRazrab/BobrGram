@@ -532,8 +532,9 @@
 "AuthTitle" = "BobrGram";
 "BobrGramSettings" = "BobrGram Settings";
 "BobrGramSettingsDesc" = "BobrGram mod preferences";
-"BobrGramMode" = "BobrGram Mode";
-"BobrGramModeDesc" = "Applies the BobrGram look and feel across the app";
+"BobrGramAntiDelete" = "Антиудаление сообщений";
+"BobrGramAntiDeleteDesc" = "Сохранять текст и медиа при удалении сообщений собеседником";
+"BobrGramDeleted" = "Удалено";
 "ClearOtherWebSessionsHelp" = "You can log in on websites that support signing in with Telegram.";
 "AreYouSureWebSessions" = "Are you sure you want to disconnect all websites where you logged in with Telegram?";
 "AutodownloadSizeLimitUpTo" = "up to {limit}";

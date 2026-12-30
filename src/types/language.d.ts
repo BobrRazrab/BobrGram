@@ -415,8 +415,9 @@ export interface LangPair {
   'AuthTitle': undefined;
   'BobrGramSettings': undefined;
   'BobrGramSettingsDesc': undefined;
-  'BobrGramMode': undefined;
-  'BobrGramModeDesc': undefined;
+  'BobrGramAntiDelete': undefined;
+  'BobrGramAntiDeleteDesc': undefined;
+  'BobrGramDeleted': undefined;
   'ClearOtherWebSessionsHelp': undefined;
   'AreYouSureWebSessions': undefined;
   'AutoDownloadMaxFileSize': undefined;
