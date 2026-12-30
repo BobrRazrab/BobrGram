@@ -843,6 +843,7 @@ export interface ApiMessage {
   sendingState?: 'messageSendingStatePending' | 'messageSendingStateFailed';
   forwardInfo?: ApiMessageForwardInfo;
   isDeleting?: boolean;
+  isDeletedLocally?: boolean;
   previousLocalId?: number;
   viewsCount?: number;
   forwardsCount?: number;

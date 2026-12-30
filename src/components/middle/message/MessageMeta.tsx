@@ -212,6 +212,9 @@ const MessageMeta = ({
         </span>
       )}
       <span className="message-time" title={dateTitle} onMouseEnter={markActivated}>
+        {message.isDeletedLocally && (
+          <span className="message-locally-deleted">{lang('BobrGramDeleted')}</span>
+        )}
         {Boolean(message.anchorMsgId) && `${lang('EphemeralUpdated')} `}
         {message.forwardInfo?.isImported && (
           <>
