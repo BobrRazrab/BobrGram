@@ -8,6 +8,7 @@ import {
   MEDIA_PROGRESSIVE_CACHE_NAME,
 } from '../../../config';
 import { updateAppBadge } from '../../../util/appBadge';
+import { isGhostModeEnabled } from '../../../util/bobrGram';
 import { MAIN_IDB_STORE } from '../../../util/browser/idb';
 import { toCredentialRequestOptions } from '../../../util/browser/passkeys';
 import {
@@ -112,6 +113,7 @@ addActionHandler('initApi', async (global, actions): Promise<void> => {
       isTestServerRequested: hasTestParam,
       accountIds,
       hasPasskeySupport: IS_WEBAUTHN_SUPPORTED,
+      isGhostModeEnabled: isGhostModeEnabled(),
     });
 
     void setShouldEnableDebugLog(Boolean(shouldCollectDebugLogs));

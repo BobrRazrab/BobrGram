@@ -1,6 +1,10 @@
-import { memo, useState } from '../../../lib/teact/teact';
+import { memo, useEffect, useState } from '../../../lib/teact/teact';
+import { getActions } from '../../../global';
 
-import { isAntiDeleteMessagesEnabled, setAntiDeleteMessagesEnabled } from '../../../util/bobrGram';
+import {
+  isAntiDeleteMessagesEnabled, isGhostModeEnabled as getIsGhostModeEnabled,
+  setAntiDeleteMessagesEnabled, subscribeToGhostMode,
+} from '../../../util/bobrGram';
 
 import useHistoryBack from '../../../hooks/useHistoryBack';
 import useLang from '../../../hooks/useLang';
@@ -19,8 +23,12 @@ const SettingsBobrGram = ({
   onReset,
 }: OwnProps) => {
   const lang = useLang();
+  const { setGhostMode } = getActions();
 
   const [isAntiDeleteEnabled, setIsAntiDeleteEnabled] = useState(isAntiDeleteMessagesEnabled);
+  const [isGhostModeEnabled, setIsGhostModeEnabled] = useState(getIsGhostModeEnabled);
+
+  useEffect(() => subscribeToGhostMode(setIsGhostModeEnabled), []);
 
   useHistoryBack({
     isActive,
@@ -32,9 +40,19 @@ const SettingsBobrGram = ({
     setIsAntiDeleteEnabled(checked);
   });
 
+  const handleGhostModeToggle = useLastCallback((checked: boolean) => {
+    setGhostMode({ isEnabled: checked });
+  });
+
   return (
     <div className="settings-content custom-scroll">
       <Island>
+        <Checkbox
+          label={lang('BobrGramGhostMode')}
+          subLabel={lang('BobrGramGhostModeDesc')}
+          checked={isGhostModeEnabled}
+          onCheck={handleGhostModeToggle}
+        />
         <Checkbox
           label={lang('BobrGramAntiDelete')}
           subLabel={lang('BobrGramAntiDeleteDesc')}

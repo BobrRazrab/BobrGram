@@ -143,6 +143,14 @@ $header-button-room: 3rem;
     margin-inline-start: 0.5rem;
   }
 
+  .ghost-mode-button {
+    margin-inline-start: 0.5rem;
+
+    &.active {
+      background-color: var(--color-primary-tint);
+    }
+  }
+
   // Kept at the end of its box, so a button stays inside the header while the box collapses
   .search-yielding-button {
     display: flex;

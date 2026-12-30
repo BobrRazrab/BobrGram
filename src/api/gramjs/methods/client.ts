@@ -23,6 +23,7 @@ import {
   APP_CODE_NAME,
   DEBUG, DEBUG_GRAMJS, IS_TEST, LANG_PACK, TELEGRAM_API_HASH, TELEGRAM_API_ID, UPLOAD_WORKERS,
 } from '../../../config';
+import { isGhostModeEnabled, setGhostModeEnabled } from '../../../util/bobrGram';
 import { pause } from '../../../util/schedulers';
 import { buildWebPage } from '../apiBuilders/messageContent';
 import {
@@ -96,12 +97,33 @@ const ABORT_CONTROLLERS = new Map<string, AbortController>();
 
 let client: TelegramClient;
 let currentUserId: string | undefined;
+const apiState = globalThis as typeof globalThis & {
+  __bobrGramGhostMode?: boolean;
+  __bobrGramClient?: TelegramClient;
+};
+
+function getApiClient() {
+  return apiState.__bobrGramClient || client;
+}
 
 export function setLanguageCode({ langCode }: { langCode: string }) {
   return client.setLanguageCode(langCode);
 }
 
+export function setGhostMode(isEnabled: boolean) {
+  apiState.__bobrGramGhostMode = isEnabled;
+  setGhostModeEnabled(isEnabled);
+
+  if (isEnabled && getApiClient()) {
+    void invokeRequest(new GramJs.account.UpdateStatus({ offline: true }), {
+      shouldIgnoreErrors: true,
+    });
+  }
+}
+
 export async function init(initialArgs: ApiInitialArgs, onConnected?: NoneToVoidFunction) {
+  apiState.__bobrGramGhostMode = Boolean(initialArgs.isGhostModeEnabled);
+
   if (DEBUG) {
     // eslint-disable-next-line no-console
     console.log('>>> START INIT API');
@@ -135,6 +157,7 @@ export async function init(initialArgs: ApiInitialArgs, onConnected?: NoneToVoid
     systemLangCode: navigator.language,
     isTestServerRequested,
   });
+  apiState.__bobrGramClient = client;
 
   client.addEventHandler(handleGramJsUpdate, gramJsUpdateEventBuilder);
 
@@ -233,6 +256,10 @@ export async function invokeWithAccount<T extends GramJs.AnyRequest>(
   request: T,
   connection?: ApiAccountConnection,
 ): Promise<T['__response'] | false | undefined> {
+  if (isGhostModeRequestBlocked(request)) {
+    return getGhostModeRequestStub(request);
+  }
+
   const accountClient = connection ? new TelegramClient(
     new sessions.CallbackSession(connection.sessionData, () => undefined), TELEGRAM_API_ID, TELEGRAM_API_HASH,
     {
@@ -252,7 +279,7 @@ export async function invokeWithAccount<T extends GramJs.AnyRequest>(
       requestRetries: 1,
       noMediaPreconnect: true,
     },
-  ) : client;
+  ) : getApiClient();
   const controller = new AbortController();
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -319,6 +346,52 @@ export function handleGramJsUpdate(update: any) {
   }
 }
 
+function isGhostModeActive() {
+  return typeof window === 'undefined'
+    ? apiState.__bobrGramGhostMode === true
+    : isGhostModeEnabled();
+}
+
+function isGhostModeRequestBlocked(request: GramJs.AnyRequest) {
+  if (!isGhostModeActive()) return false;
+
+  switch (request.className) {
+    case 'messages.ReadHistory':
+    case 'messages.ReadContents':
+    case 'messages.ReadMessageContents':
+    case 'messages.ReadDiscussion':
+    case 'channels.ReadHistory':
+    case 'channels.ReadContents':
+    case 'channels.ReadMessageContents':
+    case 'messages.SetTyping':
+    case 'stories.ReadStories':
+    case 'stories.IncrementStoryViews':
+      return true;
+    case 'account.UpdateStatus':
+      // Going offline is privacy-friendly; only online presence is hidden.
+      return 'offline' in request && request.offline === false;
+    default:
+      return false;
+  }
+}
+
+function getGhostModeRequestStub(request: GramJs.AnyRequest) {
+  switch (request.className) {
+    case 'messages.ReadDiscussion':
+    case 'channels.ReadHistory':
+    case 'channels.ReadMessageContents':
+    case 'messages.SetTyping':
+    case 'stories.IncrementStoryViews':
+    case 'account.UpdateStatus':
+      return true;
+    case 'stories.ReadStories':
+      return [];
+    default:
+      // Object responses are handled as an absent result by their callers.
+      return undefined;
+  }
+}
+
 type InvokeRequestParams = {
   shouldThrow?: boolean;
   shouldIgnoreUpdates?: boolean;
@@ -370,12 +443,20 @@ export async function invokeRequest<T extends GramJs.AnyRequest>(
     abortSignal = controller.signal;
   }
 
+  // Keep the hard filter next to the actual GramJS send, including direct worker callers.
+  if (isGhostModeRequestBlocked(request)) {
+    return shouldReturnTrue ? true : getGhostModeRequestStub(request) as T['__response'];
+  }
+
   try {
     if (DEBUG) {
       log('INVOKE', request.className);
     }
 
-    const result = await client.invoke(request, dcId, abortSignal, shouldRetryOnTimeout);
+    const apiClient = getApiClient();
+    if (!apiClient) throw new Error('API client is not initialized');
+
+    const result = await apiClient.invoke(request, dcId, abortSignal, shouldRetryOnTimeout);
 
     processAndUpdateEntities(result);
 
@@ -442,7 +523,9 @@ export function invokeRequestBeacon<T extends GramJs.AnyRequest>(
     log('BEACON', request.className);
   }
 
-  client.invokeBeacon(request, dcId);
+  if (isGhostModeRequestBlocked(request)) return;
+
+  getApiClient()?.invokeBeacon(request, dcId);
 }
 
 export function buildRequestBeacon<T extends GramJs.AnyRequest>(request: T) {

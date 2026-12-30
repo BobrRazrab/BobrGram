@@ -365,6 +365,7 @@ export interface ActionPayloads {
   syncGlobalWallpaperCache: { background: string };
   animateMessageSending: { chatId: string; threadId: ThreadId; tabId: number };
   updateIsOnline: { isOnline: boolean };
+  setGhostMode: { isEnabled: boolean };
 
   loadContentSettings: undefined;
   updateContentSettings: { isSensitiveEnabled: boolean };

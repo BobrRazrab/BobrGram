@@ -15,6 +15,7 @@ import {
   MUTE_INDEFINITE_TIMESTAMP,
   UNMUTE_TIMESTAMP,
 } from '../../../config';
+import { isGhostModeEnabled, setGhostModeEnabled } from '../../../util/bobrGram';
 import { signalUnknownPasskey, toCredentialCreationOptions } from '../../../util/browser/passkeys';
 import { getCurrentTabId } from '../../../util/establishMultitabRole';
 import { buildCollectionByKey } from '../../../util/iteratees';
@@ -746,7 +747,14 @@ addActionHandler('setPrivacySettings', async (global, actions, payload): Promise
 
 addActionHandler('updateIsOnline', (global, actions, payload): ActionReturnType => {
   if (global.connectionState !== 'connectionStateReady') return;
+  if (isGhostModeEnabled() && payload.isOnline) return;
   callApi('updateIsOnline', payload.isOnline);
+});
+
+addActionHandler('setGhostMode', (global, actions, payload): ActionReturnType => {
+  setGhostModeEnabled(payload.isEnabled);
+  void callApi('setGhostMode', payload.isEnabled);
+  return global;
 });
 
 addActionHandler('loadContentSettings', async (global): Promise<void> => {

@@ -534,6 +534,10 @@
 "BobrGramSettingsDesc" = "BobrGram mod preferences";
 "BobrGramAntiDelete" = "Антиудаление сообщений";
 "BobrGramAntiDeleteDesc" = "Сохранять текст и медиа при удалении сообщений собеседником";
+"BobrGramGhostMode" = "Режим призрака";
+"BobrGramGhostModeDesc" = "Скрывать отметки о прочтении, истории и статус набора текста";
+"BobrGramGhostModeOn" = "Вкл";
+"BobrGramGhostModeOff" = "Выкл";
 "BobrGramDeleted" = "Удалено";
 "ClearOtherWebSessionsHelp" = "You can log in on websites that support signing in with Telegram.";
 "AreYouSureWebSessions" = "Are you sure you want to disconnect all websites where you logged in with Telegram?";

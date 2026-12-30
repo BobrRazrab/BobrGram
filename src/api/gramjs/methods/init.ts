@@ -6,6 +6,7 @@ import type {
 import type { LocalDb } from '../localDb';
 import type { MethodArgs, MethodResponse, Methods } from './types';
 
+import { setGhostModeEnabled } from '../../../util/bobrGram';
 import Deferred from '../../../util/Deferred';
 import { updateFullLocalDb } from '../localDb';
 import { init as initUpdateEmitter } from '../updates/apiUpdateEmitter';
@@ -13,6 +14,9 @@ import { init as initClient } from './client';
 import * as methods from './index';
 
 export function initApi(_onUpdate: OnApiUpdate, initialArgs: ApiInitialArgs, initialLocalDb?: LocalDb) {
+  if (initialArgs.isGhostModeEnabled !== undefined) {
+    setGhostModeEnabled(initialArgs.isGhostModeEnabled);
+  }
   initUpdateEmitter(_onUpdate);
 
   if (initialLocalDb) updateFullLocalDb(initialLocalDb);

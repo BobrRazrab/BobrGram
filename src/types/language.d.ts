@@ -417,6 +417,10 @@ export interface LangPair {
   'BobrGramSettingsDesc': undefined;
   'BobrGramAntiDelete': undefined;
   'BobrGramAntiDeleteDesc': undefined;
+  'BobrGramGhostMode': undefined;
+  'BobrGramGhostModeDesc': undefined;
+  'BobrGramGhostModeOn': undefined;
+  'BobrGramGhostModeOff': undefined;
   'BobrGramDeleted': undefined;
   'ClearOtherWebSessionsHelp': undefined;
   'AreYouSureWebSessions': undefined;
