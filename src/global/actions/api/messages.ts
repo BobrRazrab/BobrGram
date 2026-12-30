@@ -53,6 +53,7 @@ import {
   VIDEO_PROCESSING_PROGRESS_SHARE,
 } from '../../../config';
 import { revokeAttachmentUrls } from '../../../util/attachments';
+import { isGhostModeEnabled } from '../../../util/bobrGram';
 import { ensureProtocol } from '../../../util/browser/url';
 import { IS_IOS } from '../../../util/browser/windowEnvironment';
 import buildUploadingMedia from '../../../util/buildUploadingMedia';
@@ -1767,6 +1768,8 @@ addActionHandler('reportMessages', async (global, actions, payload): Promise<voi
 });
 
 addActionHandler('stopTypingDraft', async (global, actions, payload): Promise<void> => {
+  if (isGhostModeEnabled()) return;
+
   const { chatId, threadId, randomId } = payload;
   const draftId = selectStoppableTypingDraftId(global, chatId, threadId);
   const peer = selectPeer(global, chatId);
@@ -1777,6 +1780,8 @@ addActionHandler('stopTypingDraft', async (global, actions, payload): Promise<vo
 });
 
 addActionHandler('sendMessageAction', async (global, actions, payload): Promise<void> => {
+  if (isGhostModeEnabled()) return;
+
   const { action, chatId, threadId } = payload;
   if (global.connectionState !== 'connectionStateReady') return;
   if (selectIsChatWithSelf(global, chatId)) return;
@@ -1803,6 +1808,7 @@ addActionHandler('reportChannelSpam', (global, actions, payload): ActionReturnTy
 });
 
 addActionHandler('markMessageListRead', (global, actions, payload): ActionReturnType => {
+  if (isGhostModeEnabled()) return undefined;
   if (selectIsCurrentUserFrozen(global)) return undefined;
   const { maxId, tabId = getCurrentTabId() } = payload;
   if (isLocalMessageId(maxId)) return undefined;
@@ -1819,6 +1825,8 @@ addActionHandler('markMessageListRead', (global, actions, payload): ActionReturn
   }
 
   runDebouncedForMarkRead(() => {
+    if (isGhostModeEnabled()) return;
+
     void callApi('markMessageListRead', {
       chat, threadId, maxId,
     });
@@ -1858,6 +1866,8 @@ addActionHandler('markMessageListRead', (global, actions, payload): ActionReturn
 const pendingMediaReadIdsByChat = new Map<string, Set<number>>();
 
 addActionHandler('markMessagesRead', async (global, actions, payload): Promise<void> => {
+  if (isGhostModeEnabled()) return;
+
   const { chatId, messageIds } = payload;
   const chat = selectChat(global, chatId);
   if (!chat) {

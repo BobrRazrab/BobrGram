@@ -1,4 +1,8 @@
 const ANTI_DELETE_MESSAGES_STORAGE_KEY = 'bobrgram-anti-delete-messages';
+const GHOST_MODE_STORAGE_KEY = 'bobr_ghost_mode';
+const GHOST_MODE_CHANGE_EVENT = 'bobr-ghost-mode-change';
+
+let ghostMode = false;
 
 export function isAntiDeleteMessagesEnabled() {
   try {
@@ -14,4 +18,37 @@ export function setAntiDeleteMessagesEnabled(isEnabled: boolean) {
   } catch {
     // The toggle still works for the current screen when storage is unavailable.
   }
+}
+
+export function isGhostModeEnabled() {
+  if (typeof window === 'undefined') return ghostMode;
+
+  try {
+    ghostMode = localStorage.getItem(GHOST_MODE_STORAGE_KEY) === 'true';
+  } catch {
+    // Workers and sandboxed previews can use the in-memory value instead.
+  }
+  return ghostMode;
+}
+
+export function setGhostModeEnabled(isEnabled: boolean) {
+  ghostMode = isEnabled;
+  if (typeof window === 'undefined') return;
+
+  try {
+    localStorage.setItem(GHOST_MODE_STORAGE_KEY, String(isEnabled));
+  } catch {
+    // Keep the current screen and worker state when storage is unavailable.
+  }
+  window.dispatchEvent(new CustomEvent(GHOST_MODE_CHANGE_EVENT, { detail: isEnabled }));
+}
+
+export function subscribeToGhostMode(callback: (isEnabled: boolean) => void) {
+  if (typeof window === 'undefined') return () => undefined;
+
+  const handleChange = (event: Event) => {
+    callback((event as CustomEvent<boolean>).detail);
+  };
+  window.addEventListener(GHOST_MODE_CHANGE_EVENT, handleChange);
+  return () => window.removeEventListener(GHOST_MODE_CHANGE_EVENT, handleChange);
 }

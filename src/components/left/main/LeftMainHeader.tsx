@@ -1,5 +1,5 @@
 import {
-  memo, useEffect, useMemo,
+  memo, useEffect, useMemo, useState,
 } from '../../../lib/teact/teact';
 import { getActions, withGlobal } from '../../../global';
 
@@ -18,6 +18,7 @@ import {
   selectTheme,
 } from '../../../global/selectors';
 import { selectSharedSettings } from '../../../global/selectors/sharedState';
+import { isGhostModeEnabled as getIsGhostModeEnabled, subscribeToGhostMode } from '../../../util/bobrGram';
 import { IS_TAURI } from '../../../util/browser/globalEnvironment';
 import { IS_MAC_OS } from '../../../util/browser/windowEnvironment';
 import buildClassName from '../../../util/buildClassName';
@@ -116,10 +117,14 @@ const LeftMainHeader = ({
     closeForumPanel,
     openNewsFeed,
     closeNewsFeed,
+    setGhostMode,
   } = getActions();
 
   const lang = useLang();
   const { isMobile } = useAppLayout();
+  const [isGhostModeEnabled, setIsGhostModeEnabled] = useState(getIsGhostModeEnabled);
+
+  useEffect(() => subscribeToGhostMode(setIsGhostModeEnabled), []);
 
   const areContactsVisible = content === LeftColumnContent.Contacts;
   const hasMenu = content === LeftColumnContent.ChatList;
@@ -170,6 +175,9 @@ const LeftMainHeader = ({
 
   const lockScreenLabel = useKeyboardShortcutHint(lang('ShortcutsControllerOthersLockByPasscode'), 'lockScreen');
   const newsLabel = useKeyboardShortcutHint(lang('NewsTitle'), 'openNews');
+  const ghostModeLabel = `${lang('BobrGramGhostMode')}: ${
+    isGhostModeEnabled ? lang('BobrGramGhostModeOn') : lang('BobrGramGhostModeOff')
+  }`;
 
   const MainButton = useMemo(() => {
     return ({ onTrigger, isOpen }: { onTrigger: () => void; isOpen?: boolean }) => (
@@ -206,6 +214,10 @@ const LeftMainHeader = ({
 
   const toggleConnectionStatus = useLastCallback(() => {
     setSharedSettingOption({ isConnectionStatusMinimized: !isConnectionStatusMinimized });
+  });
+
+  const handleGhostModeToggle = useLastCallback(() => {
+    setGhostMode({ isEnabled: !isGhostModeEnabled });
   });
 
   const handleLockScreen = useLastCallback(() => {
@@ -308,6 +320,19 @@ const LeftMainHeader = ({
             canShow={withStoryToggler}
           />
         </SearchInput>
+        <div className="search-yielding-button ghost-mode-toggle" inert={isSearchRelevant}>
+          <Button
+            round
+            ripple={!isMobile}
+            size="smaller"
+            color={isGhostModeEnabled ? 'translucent-primary' : 'translucent'}
+            className={buildClassName('ghost-mode-button', isGhostModeEnabled && 'active')}
+            ariaLabel={ghostModeLabel}
+            iconName={isGhostModeEnabled ? 'eye-crossed' : 'eye'}
+            testId="ghost-mode-button"
+            onClick={handleGhostModeToggle}
+          />
+        </div>
         {isNewsFeedAvailable && (
           <div className="search-yielding-button news-toggle-wrapper" inert={isSearchRelevant}>
             <Button

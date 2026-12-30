@@ -34,6 +34,7 @@ export interface ApiInitialArgs {
   isTestServerRequested?: boolean;
   accountIds?: string[];
   hasPasskeySupport?: boolean;
+  isGhostModeEnabled?: boolean;
 }
 
 export type ApiAccountConnection = Pick<ApiInitialArgs,
