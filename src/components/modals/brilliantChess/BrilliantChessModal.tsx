@@ -1,10 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from '../../../lib/teact/teact';
+import { getActions, getGlobal } from '../../../global';
 
+import type { BobrChessStats } from './bobrElo';
 import type { GameState, Move, PieceType } from './chessEngine';
 import type { Puzzle } from './puzzles';
 import type { TacticalArrow } from './tacticalArrows';
 
+import { selectCurrentMessageList } from '../../../global/selectors';
 import buildClassName from '../../../util/buildClassName';
+import {
+  applyBobrBossWin,
+  applyBobrHint,
+  applyBobrPuzzleWin,
+  buildBobrShareMessage,
+  getBobrRank,
+  loadBobrChessStats,
+  resetBobrWinStreak,
+  saveBobrChessStats,
+} from './bobrElo';
 import { BOSSES } from './bosses';
 import {
   evaluatePosition,
@@ -92,6 +105,8 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
   const [arrowMode, setArrowMode] = useState(false);
   const [bossThinking, setBossThinking] = useState(false);
   const [videoAvailable, setVideoAvailable] = useState(true);
+  const [videoSoundBlocked, setVideoSoundBlocked] = useState(false);
+  const [stats, setStats] = useState<BobrChessStats>(() => loadBobrChessStats());
   const { isTouchScreen } = useAppLayout();
   const boardRef = useRef<HTMLDivElement>();
   const rightArrowStartRef = useRef<{ from: number; danger: boolean }>();
@@ -99,6 +114,10 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
   const nextArrowIdRef = useRef(0);
   const audioContextRef = useRef<AudioContext>();
   const optionalAudioRef = useRef<HTMLAudioElement>();
+  const victoryVideoRef = useRef<HTMLVideoElement>();
+  const statsRef = useRef(stats);
+  const puzzleHasErrorRef = useRef(false);
+  const hintChargedRef = useRef(false);
 
   const boss = BOSSES[bossIndex % BOSSES.length];
   const isBoss = mode === 'boss';
@@ -124,6 +143,17 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
     setSolvedInRow(value);
   };
 
+  const updateStats = useCallback((updater: (current: BobrChessStats) => BobrChessStats) => {
+    const next = updater(statsRef.current);
+    statsRef.current = next;
+    setStats(next);
+    saveBobrChessStats(next);
+  }, []);
+
+  useEffect(() => {
+    saveBobrChessStats(statsRef.current);
+  }, []);
+
   const addArrow = (from: number, to: number, danger = false) => {
     if (from === to) {
       return;
@@ -138,7 +168,11 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
     setArrows((current) => [...current, arrow]);
   };
 
-  const showPuzzle = (nextPuzzle: Puzzle, text?: string) => {
+  const showPuzzle = (nextPuzzle: Puzzle, text?: string, preserveAttempt = false) => {
+    if (!preserveAttempt) {
+      puzzleHasErrorRef.current = false;
+      hintChargedRef.current = false;
+    }
     setPuzzle(nextPuzzle);
     setMode('puzzle');
     setGame(parseFen(nextPuzzle.fen));
@@ -159,6 +193,7 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
     setShowHint(false);
     setBossThinking(false);
     setVideoAvailable(true);
+    setVideoSoundBlocked(false);
   };
   showPuzzleRef.current = showPuzzle;
 
@@ -223,6 +258,7 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
     setShowHint(false);
     setBossThinking(false);
     setVideoAvailable(true);
+    setVideoSoundBlocked(false);
   };
 
   const markPuzzleSolved = (solvedPuzzle: Puzzle) => {
@@ -232,9 +268,10 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
     }
     localQueueRef.current = localQueueRef.current.filter((item) => item.id !== solvedPuzzle.id);
     updateSolvedInRow(solvedInRowRef.current + 1);
+    updateStats((current) => applyBobrPuzzleWin(current, !puzzleHasErrorRef.current));
   };
 
-  const playVictory = () => {
+  const playWebAudioVictory = () => {
     try {
       if (!audioContextRef.current) {
         audioContextRef.current = new AudioContext();
@@ -263,13 +300,32 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
       });
 
       optionalAudioRef.current?.pause();
-      const audio = new Audio('/brilliant.mp3');
-      optionalAudioRef.current = audio;
-      audio.volume = 0.45;
-      void audio.play().catch(() => undefined);
     } catch {
       // Web Audio and optional media are enhancements, never board blockers.
     }
+  };
+
+  const playRookVictory = () => {
+    let didFallback = false;
+    const fallback = () => {
+      if (didFallback) return;
+      didFallback = true;
+      playWebAudioVictory();
+    };
+
+    try {
+      const audio = new Audio('/the-rook.mp3');
+      optionalAudioRef.current = audio;
+      audio.volume = 0.45;
+      audio.onerror = fallback;
+      void audio.play().catch(fallback);
+    } catch {
+      fallback();
+    }
+  };
+
+  const playBossVictory = () => {
+    optionalAudioRef.current?.pause();
   };
 
   useEffect(() => {
@@ -315,9 +371,11 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
       setMoveCount(nextMoveNumber);
       setChat(boss.chat[nextMoveNumber % boss.chat.length]);
       if (status === 'checkmate') {
+        updateStats(resetBobrWinStreak);
         setOverlay('bossLose');
         setMessage(`${boss.name}: мат! Босс победил. Попробуйте ещё раз.`);
       } else if (status === 'stalemate') {
+        updateStats(resetBobrWinStreak);
         setOverlay('bossDraw');
         setMessage('Пат — ничья. Попробуйте ещё раз.');
       } else {
@@ -329,7 +387,27 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [isOpen, mode, game, overlay, boss, moveCount]);
+  }, [isOpen, mode, game, overlay, boss, moveCount, updateStats]);
+
+  useEffect(() => {
+    if (!isOpen || overlay !== 'bossWin') {
+      victoryVideoRef.current?.pause();
+      return;
+    }
+
+    setVideoSoundBlocked(false);
+    const video = victoryVideoRef.current;
+    if (!video) return;
+
+    try {
+      video.muted = false;
+      video.currentTime = 0;
+      const playback = video.play();
+      void playback.catch(() => setVideoSoundBlocked(true));
+    } catch {
+      setVideoSoundBlocked(true);
+    }
+  }, [isOpen, overlay]);
 
   useEffect(() => () => {
     optionalAudioRef.current?.pause();
@@ -387,7 +465,9 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
       if (result.status === 'wrong') {
         // A mistake restores the board but deliberately does not reset the
         // cumulative three-task boss progression.
-        showPuzzle(puzzle, 'Не совсем. Позиция восстановлена — попробуйте ещё раз.');
+        puzzleHasErrorRef.current = true;
+        updateStats(resetBobrWinStreak);
+        showPuzzle(puzzle, 'Не совсем. Позиция восстановлена — попробуйте ещё раз.', true);
         return;
       }
       setLastMove(result.lastMove);
@@ -399,7 +479,7 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
         setSolutionPly(result.solutionPly);
         setOverlay('win');
         setMessage('!!BRILLIANT!!');
-        playVictory();
+        playRookVictory();
       } else {
         setSolutionPly(result.solutionPly);
         setMessage(result.state.turn === 'w'
@@ -419,10 +499,12 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
     setChat(boss.chat[nextMoveNumber % boss.chat.length]);
     const status = getGameStatus(next);
     if (status === 'checkmate') {
+      updateStats((current) => applyBobrBossWin(current, boss));
       setOverlay('bossWin');
       setMessage('!!BRILLIANT!! BOSS DEFEATED!!');
-      playVictory();
+      playBossVictory();
     } else if (status === 'stalemate') {
+      updateStats(resetBobrWinStreak);
       setOverlay('bossDraw');
       setMessage('Пат — ничья. Попробуйте ещё раз.');
     } else if (status === 'check') {
@@ -531,6 +613,54 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
     : game.turn === 'w' ? 'Ваш ход' : 'Ход босса';
   const statusText = bossThinking ? 'Босс думает…' : isBoss ? bossStatus : puzzleStatus;
 
+  const handleHint = () => {
+    if (!showHint && !hintChargedRef.current) {
+      hintChargedRef.current = true;
+      updateStats(applyBobrHint);
+    }
+    setShowHint(!showHint);
+  };
+
+  const handleShare = () => {
+    const currentMessageList = selectCurrentMessageList(getGlobal());
+    const defeatedBosses = BOSSES
+      .filter((item) => statsRef.current.defeatedBosses.includes(item.id))
+      .map((item) => item.name);
+    const text = buildBobrShareMessage(statsRef.current, defeatedBosses);
+    getActions().openChatWithDraft({
+      chatId: currentMessageList?.chatId,
+      threadId: currentMessageList?.threadId,
+      text: { text },
+    });
+    onClose();
+  };
+
+  const handleVideoError = () => {
+    setVideoAvailable(false);
+    setVideoSoundBlocked(false);
+    playWebAudioVictory();
+  };
+
+  const handleEnableVideoSound = () => {
+    const video = victoryVideoRef.current;
+    if (!video) return;
+
+    video.muted = false;
+    try {
+      video.currentTime = 0;
+    } catch {
+      // The video may not have metadata yet; play() can still start it.
+    }
+    try {
+      const playback = video.play();
+      void playback
+        .then(() => setVideoSoundBlocked(false))
+        .catch(() => setVideoSoundBlocked(true));
+    } catch {
+      setVideoSoundBlocked(true);
+    }
+  };
+
   return (
     <Modal
       isOpen={isOpen}
@@ -540,10 +670,43 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
       contentClassName={styles.content}
       header={(
         <div className={styles.header}>
-          <span className={styles.title}>!!BRILLIANT!!</span>
-          <button type="button" className={styles.closeButton} aria-label="Закрыть" onClick={onClose}>
-            ×
-          </button>
+          <div className={styles.headerTop}>
+            <span className={styles.title}>!!BRILLIANT!!</span>
+            <button type="button" className={styles.closeButton} aria-label="Закрыть" onClick={onClose}>
+              ×
+            </button>
+          </div>
+          <div className={styles.statsHeader}>
+            <div className={styles.statsSummary}>
+              <strong className={styles.statsRating}>
+                BobrElo:
+                {' '}
+                {stats.elo}
+              </strong>
+              <span>{getBobrRank(stats.elo)}</span>
+              <span>
+                Win Streak:
+                {' '}
+                {stats.winStreak}
+              </span>
+            </div>
+            <div className={styles.trophyShowcase} aria-label="Трофеи пяти боссов">
+              {BOSSES.map((item) => {
+                const isDefeated = stats.defeatedBosses.includes(item.id);
+                return (
+                  <span
+                    key={item.id}
+                    className={buildClassName(styles.trophy, isDefeated && styles.trophyDefeated)}
+                    title={item.name}
+                    aria-label={`${item.name}: ${isDefeated ? 'повержен' : 'не повержен'}`}
+                  >
+                    <span aria-hidden>{isDefeated ? '🏆' : '🔒'}</span>
+                    <span>{item.badge}</span>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
     >
@@ -686,7 +849,7 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
 
         <div className={styles.controls}>
           {!isBoss && (
-            <Button size="smaller" color="translucent" onClick={() => setShowHint(!showHint)}>
+            <Button size="smaller" color="translucent" onClick={handleHint}>
               {showHint ? 'Скрыть подсказку' : 'Подсказка'}
             </Button>
           )}
@@ -700,6 +863,11 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
           {!isBoss && (
             <Button size="smaller" color="translucent" onClick={() => void loadNextPuzzle()}>
               Другая задача
+            </Button>
+          )}
+          {overlay === 'none' && (
+            <Button size="smaller" color="translucent" onClick={handleShare}>
+              Похвастаться в чат
             </Button>
           )}
         </div>
@@ -736,20 +904,36 @@ const BrilliantChessModal = ({ isOpen, onClose }: OwnProps) => {
                     “Слишком легко...”
                   </p>
                 </div>
-                {videoAvailable && (
-                  <video
-                    className={styles.victoryVideo}
-                    src="/magnus-edit.mp4"
-                    autoPlay
-                    controls
-                    playsInline
-                    onError={() => setVideoAvailable(false)}
-                  />
+                {overlay === 'bossWin' && videoAvailable && (
+                  <div className={styles.victoryVideoWrapper}>
+                    <video
+                      ref={victoryVideoRef}
+                      className={styles.victoryVideo}
+                      src="/magnus-edit.mp4"
+                      autoPlay
+                      controls
+                      playsInline
+                      onError={handleVideoError}
+                      onPlay={() => setVideoSoundBlocked(false)}
+                    />
+                    {videoSoundBlocked && (
+                      <button
+                        type="button"
+                        className={styles.videoSoundButton}
+                        onClick={handleEnableVideoSound}
+                      >
+                        🔊 Включить звук / Повторить
+                      </button>
+                    )}
+                  </div>
                 )}
               </>
             )}
             <Button color="primary" onClick={handleNext} ariaLabel="Next">
               {nextLabel}
+            </Button>
+            <Button color="translucent" onClick={handleShare}>
+              Похвастаться в чат
             </Button>
           </div>
         </div>

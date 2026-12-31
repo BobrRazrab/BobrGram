@@ -11,14 +11,71 @@
 
 .header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
 
   padding: 16px;
 
   color: var(--brilliant-soft);
 
   background: var(--brilliant-ink);
+}
+
+.headerTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.statsHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.statsSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+
+  font-size: 12px;
+  color: var(--brilliant-soft);
+}
+
+.statsRating {
+  color: var(--brilliant);
+}
+
+.trophyShowcase {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.trophy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+
+  min-width: 0;
+  padding: 4px 2px;
+  border: 1px solid rgb(216 255 245 / 15%);
+  border-radius: 6px;
+
+  font-size: 9px;
+  color: var(--brilliant-soft);
+  text-align: center;
+
+  opacity: 0.55;
+  background: rgb(255 255 255 / 5%);
+}
+
+.trophyDefeated {
+  border-color: rgb(32 201 176 / 55%);
+  opacity: 1;
+  background: rgb(32 201 176 / 14%);
 }
 
 .title {
@@ -483,6 +540,31 @@
 
 .memeQuote {
   margin: 4px 0;
+}
+
+.victoryVideoWrapper {
+  position: relative;
+  width: 100%;
+}
+
+.videoSoundButton {
+  cursor: pointer;
+
+  position: absolute;
+  z-index: 2;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+
+  padding: 8px;
+  border: 1px solid var(--brilliant);
+  border-radius: 8px;
+
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brilliant-ink);
+
+  background: var(--brilliant-soft);
 }
 
 .victoryVideo {
