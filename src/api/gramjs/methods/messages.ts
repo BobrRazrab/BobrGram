@@ -1150,12 +1150,22 @@ export async function editMessage({
     isInvertedMedia,
   };
 
+  // The optimistic update arrives before the server edit update. Mark content edits so the
+  // updater can save the version that is about to be replaced. The updater still ignores
+  // payloads whose extracted text did not change (for example, media-only accounting updates).
+  const isLocalEdit = typeof text === 'string'
+    && (message.content.text?.text !== text || Boolean(richMessage) || Boolean(attachment))
+    && !message.isTypingDraft && !message.typingDraft && !message.isEphemeral
+    && message.content.ttlSeconds === undefined && message.ttlPeriod === undefined
+    && message.content.action?.type !== 'expired';
+
   sendApiUpdate({
     '@type': isScheduled ? 'updateScheduledMessage' : 'updateMessage',
     id: message.id,
     chatId: chat.id,
     message: messageUpdate,
     isFull: true,
+    ...(isLocalEdit && { isEditUpdate: true }),
   });
 
   try {
@@ -1203,7 +1213,7 @@ export async function editMessage({
       '@type': isScheduled ? 'updateScheduledMessage' : 'updateMessage',
       id: message.id,
       chatId: chat.id,
-      message,
+      message: { ...message, editHistory: message.editHistory || [] },
       isFull: true,
     });
   }

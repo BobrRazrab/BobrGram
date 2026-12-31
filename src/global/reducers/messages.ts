@@ -16,6 +16,7 @@ import { MAIN_THREAD_ID } from '../../api/types';
 import { DEBUG, IS_TEST, MESSAGE_LIST_SLICE, MESSAGE_LIST_VIEWPORT_LIMIT, TMP_CHAT_ID } from '../../config';
 import { areDeepEqual } from '../../util/areDeepEqual';
 import { addTimestampEntities } from '../../util/dates/timestamp';
+import { preserveEditHistoryInMessages } from '../../util/editHistory';
 import { getCurrentTabId } from '../../util/establishMultitabRole';
 import {
   areSortedArraysEqual, excludeSortedArray, omit, omitUndefined, pick, pickTruthy, unique,
@@ -188,9 +189,11 @@ export function updateMessageStore<T extends GlobalState>(
 ): T {
   const { byChatId } = global.messages;
   const current = byChatId[chatId] || createMessageStore();
+  const byId = update.byId && preserveEditHistoryInMessages(current.byId, update.byId);
   const newStore = {
     ...current,
     ...update,
+    ...(byId && { byId }),
   };
 
   if (messageStoreBatch && byChatId === messageStoreBatch.copy) {
@@ -804,6 +807,7 @@ export function updateScheduledMessages<T extends GlobalState>(
   global: T, chatId: string, newById: Record<number, ApiMessage>,
 ): T {
   const current = global.scheduledMessages.byChatId[chatId] || { byId: {}, hash: 0 };
+  const byId = preserveEditHistoryInMessages(current.byId, newById);
 
   return {
     ...global,
@@ -814,7 +818,7 @@ export function updateScheduledMessages<T extends GlobalState>(
           ...current,
           byId: {
             ...current.byId,
-            ...newById,
+            ...byId,
           },
         },
       },
@@ -825,13 +829,15 @@ export function updateScheduledMessages<T extends GlobalState>(
 export function updateQuickReplyMessages<T extends GlobalState>(
   global: T, update: Record<number, ApiMessage>,
 ): T {
+  const messagesById = preserveEditHistoryInMessages(global.quickReplies.messagesById, update);
+
   return {
     ...global,
     quickReplies: {
       ...global.quickReplies,
       messagesById: {
         ...global.quickReplies.messagesById,
-        ...update,
+        ...messagesById,
       },
     },
   };

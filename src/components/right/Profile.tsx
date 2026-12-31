@@ -84,7 +84,8 @@ import { areRecordsShallowEqual } from '../../util/areShallowEqual';
 import { IS_TOUCH_ENV } from '../../util/browser/windowEnvironment';
 import buildClassName from '../../util/buildClassName';
 import { captureEvents, SwipeDirection } from '../../util/captureEvents';
-import { isUserId } from '../../util/entities/ids';
+import { copyTextToClipboard } from '../../util/clipboard';
+import { getRawPeerId, isUserId } from '../../util/entities/ids';
 import { getGridCornerClassName } from '../../util/gridCorners';
 import { buildCollectionByKey } from '../../util/iteratees.ts';
 import { MEMO_EMPTY_ARRAY } from '../../util/memo';
@@ -376,6 +377,7 @@ const Profile = ({
     openDeleteMemberModal,
     loadFullCommunity,
     openCommunityPanel,
+    showNotification,
   } = getActions();
 
   const containerRef = useRef<HTMLDivElement>();
@@ -399,6 +401,7 @@ const Profile = ({
   }, [isProfileExpanded, onProfileExpandedChange]);
 
   const isUser = isUserId(chatId);
+  const numericChatId = useMemo(() => getRawPeerId(chatId).toString(), [chatId]);
   const validMainTabTypes = isUser ? VALID_USER_MAIN_TAB_TYPES : VALID_CHANNEL_MAIN_TAB_TYPES;
   const mainTab = peerFullInfo?.mainTab;
 
@@ -734,6 +737,11 @@ const Profile = ({
     startViewTransition(VTT_RIGHT_PROFILE_COLLAPSE, () => {
       collapseProfile();
     });
+  });
+
+  const handleCopyId = useLastCallback(() => {
+    const isCopied = copyTextToClipboard(numericChatId);
+    showNotification({ message: { key: isCopied ? 'TextCopied' : 'GeneralError' } });
   });
 
   const { handleScroll } = useProfileState({
@@ -1437,6 +1445,17 @@ const Profile = ({
           isOwnProfile={isOwnProfile}
           className={styles.chatExtraBlock}
         />
+        <Island className={styles.chatExtraBlock}>
+          <Row
+            title={numericChatId}
+            subtitle={isUser ? lang('BobrGramUserId') : lang('BobrGramChatId')}
+            titleDir="ltr"
+            subtitleDir="ltr"
+            dividerInset={RowDividerInset.WideCompact}
+            ripple
+            onClick={handleCopyId}
+          />
+        </Island>
       </div>
     );
   }

@@ -849,6 +849,7 @@ export interface ApiMessage {
   forwardsCount?: number;
   isEdited?: boolean;
   editDate?: number;
+  editHistory?: { text: string; date: number }[];
   isMentioned?: boolean;
   isMediaUnread?: boolean;
   groupedId?: string;

@@ -97,6 +97,7 @@ type OwnProps = {
   canCopyLink?: boolean;
   canSelect?: boolean;
   canTranslate?: boolean;
+  canBobrTranslate?: boolean;
   canShowOriginal?: boolean;
   canSelectLanguage?: boolean;
   currentTranslationTone?: TranslationTone;
@@ -148,6 +149,7 @@ type OwnProps = {
   onShowSeenBy?: NoneToVoidFunction;
   onShowReactors?: NoneToVoidFunction;
   onTranslate?: NoneToVoidFunction;
+  onBobrTranslate?: NoneToVoidFunction;
   onTranslateWithTone?: (tone: TranslationTone) => void;
   onShowOriginal?: NoneToVoidFunction;
   onSelectLanguage?: NoneToVoidFunction;
@@ -214,6 +216,7 @@ const MessageContextMenu = ({
   canRevote,
   canClosePoll,
   canTranslate,
+  canBobrTranslate,
   canShowOriginal,
   canSelectLanguage,
   currentTranslationTone,
@@ -261,6 +264,7 @@ const MessageContextMenu = ({
   onCopyMessages,
   onReactionPickerOpen,
   onTranslate,
+  onBobrTranslate,
   onTranslateWithTone,
   onShowOriginal,
   onSelectLanguage,
@@ -525,6 +529,9 @@ const MessageContextMenu = ({
         )}
         {canUnfaveSticker && (
           <MenuItem icon="star-regular" onClick={onUnfaveSticker}>{lang('StickersRemoveFromFavorites')}</MenuItem>
+        )}
+        {canBobrTranslate && (
+          <MenuItem icon="language" onClick={onBobrTranslate}>{lang('BobrGramTranslate')}</MenuItem>
         )}
         {canTranslate && (
           <MenuItem icon="language" onClick={() => onTranslate?.()}>{lang('AiMessageEditorTranslate')}</MenuItem>

@@ -138,6 +138,7 @@ import {
 } from '../../../global/selectors/media';
 import { selectSharedSettings } from '../../../global/selectors/sharedState';
 import { selectThreadInfo, selectThreadReadState } from '../../../global/selectors/threads';
+import { translateTextToRussian } from '../../../util/bobrTranslate';
 import { IS_TAURI } from '../../../util/browser/globalEnvironment';
 import { IS_ANDROID, IS_TRANSLATION_SUPPORTED } from '../../../util/browser/windowEnvironment';
 import buildClassName from '../../../util/buildClassName';
@@ -156,6 +157,7 @@ import { buildContentClassName } from './helpers/buildContentClassName';
 import getSingularPaidMedia from './helpers/getSingularPaidMedia';
 
 import useAppLayout from '../../../hooks/useAppLayout';
+import useBobrGramSetting from '../../../hooks/useBobrGramSetting';
 import useContextMenuHandlers from '../../../hooks/useContextMenuHandlers';
 import useDerivedState from '../../../hooks/useDerivedState';
 import useEffectWithPrevDeps from '../../../hooks/useEffectWithPrevDeps';
@@ -539,6 +541,7 @@ const Message = ({
     openThread,
     summarizeMessage,
     openBoostModal,
+    showNotification,
   } = getActions();
 
   const ref = useRef<HTMLDivElement>();
@@ -546,6 +549,7 @@ const Message = ({
   const quickReactionRef = useRef<HTMLDivElement>();
 
   const lang = useLang();
+  const isFreeTranslateEnabled = useBobrGramSetting('freeTranslate');
   const {
     id: messageId, chatId, forwardInfo, viaBotId, guestChatViaId, isTranscriptionError, factCheck,
     isTypingDraft, previousLocalId, fromRank,
@@ -560,6 +564,9 @@ const Message = ({
   const [isDeclineDialogOpen, openDeclineDialog, closeDeclineDialog] = useFlag();
   const [isShowingSummary, showSummary, hideSummary] = useFlag();
   const [declineReason, setDeclineReason] = useState('');
+  const [bobrTranslation, setBobrTranslation] = useState<string>();
+  const [isBobrTranslationPending, setIsBobrTranslationPending] = useState(false);
+  const bobrTranslationRequestRef = useRef(0);
   const { isMobile, isTouchScreen } = useAppLayout();
 
   useOnIntersect(bottomMarkerRef, isTypingDraft || isLocalOnly ? undefined : observeIntersectionForBottom);
@@ -609,6 +616,7 @@ const Message = ({
   });
 
   useUnmountCleanup(() => {
+    bobrTranslationRequestRef.current += 1;
     onMessageUnmount?.(messageId);
   });
 
@@ -848,6 +856,12 @@ const Message = ({
   }, [message.isDeleting]);
 
   const textMessage = album?.hasMultipleCaptions ? undefined : (album?.captionMessage || message);
+  const bobrTranslationMessage = contextMenuAlbumMessage || textMessage
+    || album?.messages.find((item) => extractMessageText(item)?.text?.trim()) || message;
+  const bobrTranslationText = extractMessageText(bobrTranslationMessage)?.text?.trim();
+  const canBobrTranslate = Boolean(
+    isFreeTranslateEnabled && !bobrTranslationMessage.isEphemeral && bobrTranslationText,
+  );
   const hasTextContent = textMessage && hasMessageText(textMessage);
   const hasText = hasTextContent || hasFactCheck;
 
@@ -909,6 +923,44 @@ const Message = ({
   }, [dice, memoFirstUnreadIdRef, messageId, isLocal]);
 
   const textForLanguageDetection = useMemo(() => textMessage && extractMessageText(textMessage)?.text, [textMessage]);
+
+  useEffect(() => {
+    bobrTranslationRequestRef.current += 1;
+    setBobrTranslation(undefined);
+    setIsBobrTranslationPending(false);
+  }, [chatId, isFreeTranslateEnabled, messageId, textForLanguageDetection]);
+
+  const handleBobrTranslate = useLastCallback(async () => {
+    if (!isFreeTranslateEnabled) return;
+
+    const sourceText = extractMessageText(bobrTranslationMessage)?.text?.trim();
+    if (!sourceText) return;
+
+    const requestId = ++bobrTranslationRequestRef.current;
+    setBobrTranslation(undefined);
+    setIsBobrTranslationPending(true);
+    try {
+      const translatedText = await translateTextToRussian(sourceText);
+      if (requestId === bobrTranslationRequestRef.current) {
+        setBobrTranslation(translatedText);
+      }
+    } catch {
+      if (requestId === bobrTranslationRequestRef.current) {
+        showNotification({ message: { key: 'BobrGramTranslationFailed' } });
+      }
+    } finally {
+      if (requestId === bobrTranslationRequestRef.current) {
+        setIsBobrTranslationPending(false);
+      }
+    }
+  });
+
+  const hideBobrTranslation = useLastCallback(() => {
+    bobrTranslationRequestRef.current += 1;
+    setBobrTranslation(undefined);
+    setIsBobrTranslationPending(false);
+  });
+
   const getDetectedLanguage = useTextLanguage(
     textForLanguageDetection,
     !(areTranslationsEnabled && shouldDetectChatLanguage) || isTypingDraft,
@@ -1191,6 +1243,34 @@ const Message = ({
 
     markTypingDraftDone({ chatId, messageId });
   });
+
+  function renderBobrTranslation() {
+    if (!isFreeTranslateEnabled || (!isBobrTranslationPending && !bobrTranslation)) return undefined;
+
+    return (
+      <div
+        className="bobr-translation"
+        data-nested-control
+        onClick={(event) => event.stopPropagation()}
+      >
+        {isBobrTranslationPending ? (
+          <div className="bobr-translation-status">{lang('BobrGramTranslationPending')}</div>
+        ) : (
+          <>
+            <div className="bobr-translation-text" dir="auto">{bobrTranslation}</div>
+            <Button
+              size="smaller"
+              color="translucent"
+              isNestedControl
+              onClick={hideBobrTranslation}
+            >
+              {lang('BobrGramHideTranslation')}
+            </Button>
+          </>
+        )}
+      </div>
+    );
+  }
 
   function renderMessageText() {
     if (!textMessage) return undefined;
@@ -2113,6 +2193,20 @@ const Message = ({
             </>
           )}
           {renderContent()}
+          {isNewsFeedPost && canBobrTranslate && !bobrTranslation && !isBobrTranslationPending && (
+            <Button
+              className="bobr-translation-trigger"
+              size="smaller"
+              color="translucent"
+              onClick={(event) => {
+                event.stopPropagation();
+                void handleBobrTranslate();
+              }}
+            >
+              {lang('BobrGramTranslate')}
+            </Button>
+          )}
+          {renderBobrTranslation()}
           {!isInDocumentGroupNotLast && metaPosition === 'standalone' && !isStoryMention && renderReactionsAndMeta()}
           {canShowActionButton && (
             <div className="message-action-buttons-container">
@@ -2223,6 +2317,8 @@ const Message = ({
           repliesThreadInfo={repliesThreadInfo}
           noReplies={noReplies}
           detectedLanguage={detectedLanguage}
+          canBobrTranslate={canBobrTranslate}
+          onBobrTranslate={handleBobrTranslate}
         />
       )}
       {isDeclineDialogOpen && (

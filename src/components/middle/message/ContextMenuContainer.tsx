@@ -119,6 +119,8 @@ export type OwnProps = {
   detectedLanguage?: string;
   repliesThreadInfo?: ApiThreadInfo;
   className?: string;
+  canBobrTranslate?: boolean;
+  onBobrTranslate?: NoneToVoidFunction;
   onClose: NoneToVoidFunction;
   onCloseAnimationEnd: NoneToVoidFunction;
 };
@@ -262,12 +264,14 @@ const ContextMenuContainer = ({
   canSendGram,
   canDeclineOnchainOffer,
   className,
+  canBobrTranslate,
   savedDialogId,
   noForwardsMyEnabled,
   noForwardsPeerEnabled,
   savedMusicById,
   isSavedMusicLoading,
   isMessageProtected,
+  onBobrTranslate,
   onClose,
   onCloseAnimationEnd,
 }: OwnProps & StateProps) => {
@@ -776,6 +780,11 @@ const ContextMenuContainer = ({
     openMessageReactionPicker({ chatId: message.chatId, messageId: message.id, position });
   });
 
+  const handleBobrTranslate = useLastCallback(() => {
+    onBobrTranslate?.();
+    closeMenu();
+  });
+
   const handleTranslate = useLastCallback(() => {
     requestMessageTranslation({
       chatId: message.chatId,
@@ -881,6 +890,7 @@ const ContextMenuContainer = ({
         canClosePoll={canClosePoll}
         canShowSeenBy={canShowSeenBy}
         canTranslate={canTranslate}
+        canBobrTranslate={canBobrTranslate}
         canShowOriginal={canShowOriginal}
         canSelectLanguage={canSelectLanguage}
         currentTranslationTone={currentTranslationTone}
@@ -927,6 +937,7 @@ const ContextMenuContainer = ({
         onShowReactors={handleOpenReactorListModal}
         onReactionPickerOpen={handleReactionPickerOpen}
         onTranslate={handleTranslate}
+        onBobrTranslate={handleBobrTranslate}
         onTranslateWithTone={handleTranslateWithTone}
         onShowOriginal={handleShowOriginal}
         onSelectLanguage={handleSelectLanguage}

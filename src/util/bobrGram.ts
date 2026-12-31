@@ -1,11 +1,33 @@
 const ANTI_DELETE_MESSAGES_STORAGE_KEY = 'bobrgram-anti-delete-messages';
 const GHOST_MODE_STORAGE_KEY = 'bobr_ghost_mode';
 const GHOST_MODE_CHANGE_EVENT = 'bobr-ghost-mode-change';
-export const SMART_VIDEO_LINKS_STORAGE_KEY = 'bobr_smart_video_links';
-const SMART_VIDEO_LINKS_CHANGE_EVENT = 'bobr-smart-video-links-change';
+
+export const BOBR_ANTI_EDIT_STORAGE_KEY = 'bobr_anti_edit';
+export const BOBR_SHOW_SECONDS_STORAGE_KEY = 'bobr_show_seconds';
+export const BOBR_FREE_TRANSLATE_STORAGE_KEY = 'bobr_free_translate';
+
+const BOBR_SETTING_CHANGE_EVENT = 'bobr-setting-change';
+
+export type BobrGramSetting = 'antiEdit' | 'showSeconds' | 'freeTranslate';
+
+type BobrGramSettingChange = {
+  setting: BobrGramSetting;
+  isEnabled: boolean;
+};
+
+const settingStorageKeys: Record<BobrGramSetting, string> = {
+  antiEdit: BOBR_ANTI_EDIT_STORAGE_KEY,
+  showSeconds: BOBR_SHOW_SECONDS_STORAGE_KEY,
+  freeTranslate: BOBR_FREE_TRANSLATE_STORAGE_KEY,
+};
+
+const settingValues: Record<BobrGramSetting, boolean> = {
+  antiEdit: true,
+  showSeconds: true,
+  freeTranslate: true,
+};
 
 let ghostMode = false;
-let smartVideoLinks = true;
 
 export function isAntiDeleteMessagesEnabled() {
   try {
@@ -56,36 +78,54 @@ export function subscribeToGhostMode(callback: (isEnabled: boolean) => void) {
   return () => window.removeEventListener(GHOST_MODE_CHANGE_EVENT, handleChange);
 }
 
-export function isSmartVideoLinksEnabled() {
-  if (typeof window === 'undefined') return smartVideoLinks;
+export function isBobrGramSettingEnabled(setting: BobrGramSetting) {
+  if (typeof window === 'undefined') return settingValues[setting];
 
   try {
-    const stored = localStorage.getItem(SMART_VIDEO_LINKS_STORAGE_KEY);
-    smartVideoLinks = stored !== 'false';
+    settingValues[setting] = localStorage.getItem(settingStorageKeys[setting]) !== 'false';
   } catch {
     // Keep the in-memory default when storage is unavailable.
   }
-  return smartVideoLinks;
+  return settingValues[setting];
 }
 
-export function setSmartVideoLinksEnabled(isEnabled: boolean) {
-  smartVideoLinks = isEnabled;
+export function setBobrGramSettingEnabled(setting: BobrGramSetting, isEnabled: boolean) {
+  settingValues[setting] = isEnabled;
   if (typeof window === 'undefined') return;
 
   try {
-    localStorage.setItem(SMART_VIDEO_LINKS_STORAGE_KEY, String(isEnabled));
+    localStorage.setItem(settingStorageKeys[setting], String(isEnabled));
   } catch {
     // The toggle still works for the current screen when storage is unavailable.
   }
-  window.dispatchEvent(new CustomEvent(SMART_VIDEO_LINKS_CHANGE_EVENT, { detail: isEnabled }));
+  window.dispatchEvent(new CustomEvent<BobrGramSettingChange>(BOBR_SETTING_CHANGE_EVENT, {
+    detail: { setting, isEnabled },
+  }));
 }
 
-export function subscribeToSmartVideoLinks(callback: (isEnabled: boolean) => void) {
+export function subscribeToBobrGramSetting(
+  setting: BobrGramSetting, callback: (isEnabled: boolean) => void,
+) {
   if (typeof window === 'undefined') return () => undefined;
 
   const handleChange = (event: Event) => {
-    callback((event as CustomEvent<boolean>).detail);
+    const detail = (event as CustomEvent<BobrGramSettingChange>).detail;
+    if (detail.setting === setting) {
+      callback(detail.isEnabled);
+    }
   };
-  window.addEventListener(SMART_VIDEO_LINKS_CHANGE_EVENT, handleChange);
-  return () => window.removeEventListener(SMART_VIDEO_LINKS_CHANGE_EVENT, handleChange);
+  window.addEventListener(BOBR_SETTING_CHANGE_EVENT, handleChange);
+  return () => window.removeEventListener(BOBR_SETTING_CHANGE_EVENT, handleChange);
+}
+
+export function isAntiEditEnabled() {
+  return isBobrGramSettingEnabled('antiEdit');
+}
+
+export function isShowSecondsEnabled() {
+  return isBobrGramSettingEnabled('showSeconds');
+}
+
+export function isFreeTranslateEnabled() {
+  return isBobrGramSettingEnabled('freeTranslate');
 }

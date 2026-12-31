@@ -3,10 +3,10 @@ import { getActions } from '../../../global';
 
 import {
   isAntiDeleteMessagesEnabled, isGhostModeEnabled as getIsGhostModeEnabled,
-  isSmartVideoLinksEnabled, setAntiDeleteMessagesEnabled, setSmartVideoLinksEnabled,
-  subscribeToGhostMode, subscribeToSmartVideoLinks,
+  setAntiDeleteMessagesEnabled, setBobrGramSettingEnabled, subscribeToGhostMode,
 } from '../../../util/bobrGram';
 
+import useBobrGramSetting from '../../../hooks/useBobrGramSetting';
 import useHistoryBack from '../../../hooks/useHistoryBack';
 import useLang from '../../../hooks/useLang';
 import useLastCallback from '../../../hooks/useLastCallback';
@@ -28,10 +28,11 @@ const SettingsBobrGram = ({
 
   const [isAntiDeleteEnabled, setIsAntiDeleteEnabled] = useState(isAntiDeleteMessagesEnabled);
   const [isGhostModeEnabled, setIsGhostModeEnabled] = useState(getIsGhostModeEnabled);
-  const [areSmartVideoLinksEnabled, setAreSmartVideoLinksEnabled] = useState(isSmartVideoLinksEnabled);
+  const isAntiEditEnabled = useBobrGramSetting('antiEdit');
+  const isShowSecondsEnabled = useBobrGramSetting('showSeconds');
+  const isFreeTranslateEnabled = useBobrGramSetting('freeTranslate');
 
   useEffect(() => subscribeToGhostMode(setIsGhostModeEnabled), []);
-  useEffect(() => subscribeToSmartVideoLinks(setAreSmartVideoLinksEnabled), []);
 
   useHistoryBack({
     isActive,
@@ -47,9 +48,16 @@ const SettingsBobrGram = ({
     setGhostMode({ isEnabled: checked });
   });
 
-  const handleSmartVideoLinksToggle = useLastCallback((checked: boolean) => {
-    setSmartVideoLinksEnabled(checked);
-    setAreSmartVideoLinksEnabled(checked);
+  const handleAntiEditToggle = useLastCallback((checked: boolean) => {
+    setBobrGramSettingEnabled('antiEdit', checked);
+  });
+
+  const handleShowSecondsToggle = useLastCallback((checked: boolean) => {
+    setBobrGramSettingEnabled('showSeconds', checked);
+  });
+
+  const handleFreeTranslateToggle = useLastCallback((checked: boolean) => {
+    setBobrGramSettingEnabled('freeTranslate', checked);
   });
 
   return (
@@ -68,10 +76,22 @@ const SettingsBobrGram = ({
           onCheck={handleToggle}
         />
         <Checkbox
-          label="Умные ссылки на видео"
-          subLabel="Предлагать отправить видео-ссылку ссылкой или загруженным видео"
-          checked={areSmartVideoLinksEnabled}
-          onCheck={handleSmartVideoLinksToggle}
+          label={lang('BobrGramAntiEdit')}
+          subLabel={lang('BobrGramAntiEditDesc')}
+          checked={isAntiEditEnabled}
+          onCheck={handleAntiEditToggle}
+        />
+        <Checkbox
+          label={lang('BobrGramShowSeconds')}
+          subLabel={lang('BobrGramShowSecondsDesc')}
+          checked={isShowSecondsEnabled}
+          onCheck={handleShowSecondsToggle}
+        />
+        <Checkbox
+          label={lang('BobrGramFreeTranslate')}
+          subLabel={lang('BobrGramFreeTranslateDesc')}
+          checked={isFreeTranslateEnabled}
+          onCheck={handleFreeTranslateToggle}
         />
       </Island>
       <p className="settings-item-description pt-3" dir="auto">{lang('BobrGramSettingsDesc')}</p>

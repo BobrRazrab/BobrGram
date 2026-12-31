@@ -331,19 +331,6 @@
   }
 }
 
-.smart-video-link-options {
-  display: flex;
-  flex-basis: 100%;
-  flex-wrap: wrap;
-  gap: 6px;
-
-  width: 100%;
-  padding: 6px;
-  border-radius: var(--border-radius-messages);
-
-  background: var(--color-background-secondary);
-}
-
 .composer-wrapper {
   position: relative;
   z-index: 1;
