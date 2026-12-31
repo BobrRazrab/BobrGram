@@ -14,7 +14,8 @@ import { ARCHIVED_FOLDER_ID, SERVICE_NOTIFICATIONS_USER_ID } from '../../../conf
 import { areDeepEqual } from '../../../util/areDeepEqual';
 import { makeMessageTrackKey, makeScheduledMessageTrackKey } from '../../../util/audioPlayback/mediaPool';
 import * as playbackController from '../../../util/audioPlayback/playbackController';
-import { isAntiDeleteMessagesEnabled } from '../../../util/bobrGram';
+import { isAntiDeleteMessagesEnabled, isAntiEditEnabled } from '../../../util/bobrGram';
+import { getMessageWithEditHistory as appendMessageEditHistory } from '../../../util/editHistory';
 import { isChannelId, isUserId } from '../../../util/entities/ids';
 import { getCurrentTabId } from '../../../util/establishMultitabRole';
 import {
@@ -30,6 +31,7 @@ import {
   addPaidReaction,
   checkIfHasUnreadReactions,
   createApiMessageFromTypingDraft,
+  extractMessageText,
   getIsSavedDialog,
   getMessageContent,
   getMessageText,
@@ -573,7 +575,12 @@ addActionHandler('apiUpdate', (global, actions, update): ActionReturnType => {
         return;
       }
 
-      global = updateWithLocalMedia(global, chatId, id, false, message, true);
+      let messageWithEditHistory = message;
+      if (update.isEditUpdate && update.isFull) {
+        messageWithEditHistory = getMessageWithEditHistory(currentMessage, update.message);
+      }
+
+      global = updateWithLocalMedia(global, chatId, id, false, messageWithEditHistory, true);
       const ids = Object.keys(selectChatScheduledMessages(global, chatId) || {}).map(Number).sort((a, b) => b - a);
       global = replaceThreadLocalStateParam(global, chatId, MAIN_THREAD_ID, 'scheduledIds', ids);
 
@@ -638,6 +645,11 @@ addActionHandler('apiUpdate', (global, actions, update): ActionReturnType => {
         return;
       }
 
+      let messageWithEditHistory = message;
+      if (update.isEditUpdate && update.isFull) {
+        messageWithEditHistory = getMessageWithEditHistory(currentMessage, update.message);
+      }
+
       const hasRichMessageEdit = (message.content?.richMessage || currentMessage.content.richMessage)
         && message.editDate !== undefined
         && message.editDate !== currentMessage.editDate;
@@ -652,7 +664,7 @@ addActionHandler('apiUpdate', (global, actions, update): ActionReturnType => {
         global = clearMessageSummary(global, chatId, id);
       }
 
-      global = updateWithLocalMedia(global, chatId, id, false, message);
+      global = updateWithLocalMedia(global, chatId, id, false, messageWithEditHistory);
 
       setGlobal(global);
 
@@ -1481,6 +1493,14 @@ function updateReactions<T extends GlobalState>(
   }
 
   return global;
+}
+
+function getMessageWithEditHistory(currentMessage: ApiMessage, message: ApiMessage) {
+  if (!isAntiEditEnabled()) return message;
+
+  return appendMessageEditHistory(
+    currentMessage, message, (item) => extractMessageText(item)?.text,
+  );
 }
 
 export function updateWithLocalMedia(

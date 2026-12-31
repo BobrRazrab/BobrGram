@@ -300,6 +300,7 @@ export type ApiUpdateMessage = {
   poll?: ApiMessagePoll;
   webPages?: ApiWebPage[];
   isFromNew?: true;
+  isEditUpdate?: true;
 } & (
   {
     isFull: true;
@@ -317,6 +318,7 @@ export type ApiUpdateScheduledMessage = {
   poll?: ApiMessagePoll;
   webPages?: ApiWebPage[];
   isFromNew?: true;
+  isEditUpdate?: true;
 } & (
   {
     isFull: true;

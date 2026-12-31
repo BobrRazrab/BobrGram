@@ -1002,6 +1002,9 @@ function reduceMessages<T extends GlobalState>(global: T): GlobalState['messages
     ...Object.entries(global.messages.byChatId)
       .filter(([, { ephemeralById }]) => Object.keys(ephemeralById).length)
       .map(([chatId]) => chatId),
+    ...Object.entries(global.messages.byChatId)
+      .filter(([, { byId }]) => Object.values(byId).some((message) => Boolean(message.editHistory?.length)))
+      .map(([chatId]) => chatId),
   ]);
 
   const openedChatThreadIds = Object.values(global.byTabId).reduce((acc, { id: tabId }) => {
@@ -1050,7 +1053,12 @@ function reduceMessages<T extends GlobalState>(global: T): GlobalState['messages
       return message ? selectMessageAlbum(global, message)?.map((item) => item.id) || [] : [];
     });
     const lastMessageIdsToSave = lastMessageIds.concat(lastAlbumIds);
-    const byId = pick(current.byId, viewportIdsToSave.concat(lastMessageIdsToSave));
+    const editHistoryIdsToSave = Object.values(current.byId)
+      .filter((message) => Boolean(message.editHistory?.length))
+      .map(({ id }) => id);
+    const byId = pick(
+      current.byId, viewportIdsToSave.concat(lastMessageIdsToSave, editHistoryIdsToSave),
+    );
     const threadsById = Object.keys(threadsToSave).reduce((acc, key) => {
       const thread = threadsToSave[Number(key)];
       acc[Number(key)] = {

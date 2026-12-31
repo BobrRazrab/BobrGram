@@ -16,12 +16,14 @@ import { getRepeatPeriodText } from '../../../util/scheduledMessages';
 import { formatIntegerCompact } from '../../../util/text/textFormat';
 import renderText from '../../common/helpers/renderText';
 
+import useBobrGramSetting from '../../../hooks/useBobrGramSetting';
 import useFlag from '../../../hooks/useFlag';
 import useLang from '../../../hooks/useLang';
 
 import AnimatedCounter from '../../common/AnimatedCounter';
 import Icon from '../../common/icons/Icon';
 import MessageOutgoingStatus from '../../common/MessageOutgoingStatus';
+import Modal from '../../ui/Modal';
 
 import './MessageMeta.scss';
 
@@ -68,6 +70,9 @@ const MessageMeta = ({
   const { showNotification } = getActions();
 
   const [isActivated, markActivated] = useFlag();
+  const [isEditHistoryOpen, openEditHistory, closeEditHistory] = useFlag();
+  const showSeconds = useBobrGramSetting('showSeconds');
+  const hasEditHistory = Boolean(message.editHistory?.length);
 
   const lang = useLang();
 
@@ -84,6 +89,13 @@ const MessageMeta = ({
   function handleOpenThread(e: React.MouseEvent) {
     e.stopPropagation();
     onOpenThread();
+  }
+
+  function handleEditHistoryClick(e: React.MouseEvent) {
+    e.stopPropagation();
+    if (hasEditHistory) {
+      openEditHistory();
+    }
   }
 
   const repeatPeriodText = useMemo(() => {
@@ -140,13 +152,17 @@ const MessageMeta = ({
 
   const date = useMemo(() => {
     if (shouldShowPrimaryEditedDate) {
-      return formatEditedDate(lang, message.date, message.editDate!, withFullDate, message.isVideoProcessingPending);
+      return formatEditedDate(
+        lang, message.date, message.editDate!, withFullDate, message.isVideoProcessingPending, showSeconds,
+      );
     }
 
-    const time = formatDateTime(lang, secondsToDate(message.date), { time: 'short' });
+    const time = formatDateTime(lang, secondsToDate(message.date), { time: showSeconds ? 'long' : 'short' });
     const baseDate = !withFullDate
       ? time
-      : formatCompactTimestamp(lang, secondsToDate(message.forwardInfo?.date || message.date), { withTime: true });
+      : formatCompactTimestamp(
+        lang, secondsToDate(message.forwardInfo?.date || message.date), { withTime: true, withSeconds: showSeconds },
+      );
 
     if (repeatPeriodText) {
       return lang('FormatDateAtTime', { date: repeatPeriodText, time: baseDate });
@@ -155,7 +171,7 @@ const MessageMeta = ({
     return baseDate;
   }, [
     lang, message.date, message.editDate, message.forwardInfo?.date, message.isVideoProcessingPending,
-    repeatPeriodText, shouldShowPrimaryEditedDate, withFullDate,
+    repeatPeriodText, shouldShowPrimaryEditedDate, showSeconds, withFullDate,
   ]);
 
   const fullClassName = buildClassName(
@@ -165,83 +181,127 @@ const MessageMeta = ({
   );
 
   return (
-    <span
-      className={fullClassName}
-      dir={lang.isRtl ? 'rtl' : 'ltr'}
-      onClick={onClick}
-      data-ignore-on-paste
-      data-testid="message-meta"
-    >
-      {effectEmoji && (
-        <span className="message-effect-icon" onClick={onEffectClick}>
-          {renderText(effectEmoji)}
-        </span>
-      )}
-      {isTranslated && (
-        <Icon name="language" className="message-translated" onClick={onTranslationClick} />
-      )}
-      {Boolean(message.viewsCount) && (
-        <>
-          <span className="message-views" title={viewsTitle} data-testid="message-views">
-            {formatIntegerCompact(lang, message.viewsCount)}
+    <>
+      <span
+        className={fullClassName}
+        dir={lang.isRtl ? 'rtl' : 'ltr'}
+        onClick={onClick}
+        data-ignore-on-paste
+        data-testid="message-meta"
+      >
+        {effectEmoji && (
+          <span className="message-effect-icon" onClick={onEffectClick}>
+            {renderText(effectEmoji)}
           </span>
-          <Icon name="eye" />
-        </>
-      )}
-      {!noReplies && Boolean(repliesThreadInfo?.messagesCount) && (
-        <span onClick={handleOpenThread} className="message-replies-wrapper" title={repliesTitle}>
-          <span className="message-replies">
-            <AnimatedCounter text={formatIntegerCompact(lang, repliesThreadInfo.messagesCount)} />
-          </span>
-          <Icon name="reply-filled" />
-        </span>
-      )}
-      {isPinned && (
-        <Icon name="pin-filled" className="message-pinned" />
-      )}
-      {signature && (
-        <span className="message-signature">{renderText(signature)}</span>
-      )}
-      {Boolean(paidMessageStars) && (
-        <span className="message-price">
-          {
-            formatStarsAsIcon(lang, paidMessageStars, {
-              asFont: true,
-            })
-          }
-        </span>
-      )}
-      <span className="message-time" title={dateTitle} onMouseEnter={markActivated}>
-        {message.isDeletedLocally && (
-          <span className="message-locally-deleted">{lang('BobrGramDeleted')}</span>
         )}
-        {Boolean(message.anchorMsgId) && `${lang('EphemeralUpdated')} `}
-        {message.forwardInfo?.isImported && (
+        {isTranslated && (
+          <Icon name="language" className="message-translated" onClick={onTranslationClick} />
+        )}
+        {Boolean(message.viewsCount) && (
           <>
-            <span className="message-imported" onClick={handleImportedClick}>
-              {formatDateTime(lang, secondsToDate(message.forwardInfo.date), { date: 'short', time: 'short' })}
+            <span className="message-views" title={viewsTitle} data-testid="message-views">
+              {formatIntegerCompact(lang, message.viewsCount)}
             </span>
-            <span className="message-imported" onClick={handleImportedClick}>{lang('MessageMetaImported')}</span>
+            <Icon name="eye" />
           </>
         )}
-        {message.isEdited && !shouldShowPrimaryEditedDate && `${lang('MessageMetaEdited')} `}
-        {message.isVideoProcessingPending && !shouldShowPrimaryEditedDate && `${lang('MessageMetaApproximate')} `}
-        {date}
+        {!noReplies && Boolean(repliesThreadInfo?.messagesCount) && (
+          <span onClick={handleOpenThread} className="message-replies-wrapper" title={repliesTitle}>
+            <span className="message-replies">
+              <AnimatedCounter text={formatIntegerCompact(lang, repliesThreadInfo.messagesCount)} />
+            </span>
+            <Icon name="reply-filled" />
+          </span>
+        )}
+        {isPinned && (
+          <Icon name="pin-filled" className="message-pinned" />
+        )}
+        {signature && (
+          <span className="message-signature">{renderText(signature)}</span>
+        )}
+        {Boolean(paidMessageStars) && (
+          <span className="message-price">
+            {
+              formatStarsAsIcon(lang, paidMessageStars, {
+                asFont: true,
+              })
+            }
+          </span>
+        )}
+        <span className="message-time" title={dateTitle} onMouseEnter={markActivated}>
+          {message.isDeletedLocally && (
+            <span className="message-locally-deleted">{lang('BobrGramDeleted')}</span>
+          )}
+          {Boolean(message.anchorMsgId) && `${lang('EphemeralUpdated')} `}
+          {message.forwardInfo?.isImported && (
+            <>
+              <span className="message-imported" onClick={handleImportedClick}>
+                {formatDateTime(lang, secondsToDate(message.forwardInfo.date), { date: 'short', time: 'short' })}
+              </span>
+              <span className="message-imported" onClick={handleImportedClick}>{lang('MessageMetaImported')}</span>
+            </>
+          )}
+          {message.isEdited && !shouldShowPrimaryEditedDate && (
+            <span
+              className={hasEditHistory ? 'message-edited-history-trigger' : undefined}
+              data-nested-control={hasEditHistory || undefined}
+              onClick={hasEditHistory ? handleEditHistoryClick : undefined}
+              title={hasEditHistory ? lang('BobrGramEditHistory') : undefined}
+            >
+              {lang('MessageMetaEdited')}
+              {' '}
+            </span>
+          )}
+          {message.isVideoProcessingPending && !shouldShowPrimaryEditedDate && `${lang('MessageMetaApproximate')} `}
+          {hasEditHistory && (shouldShowPrimaryEditedDate || !message.isEdited) ? (
+            <span
+              className="message-edited-history-trigger"
+              data-nested-control
+              onClick={handleEditHistoryClick}
+              title={lang('BobrGramEditHistory')}
+            >
+              {date}
+            </span>
+          ) : date}
+        </span>
+        {outgoingStatus && (
+          <MessageOutgoingStatus status={outgoingStatus} />
+        )}
+        {renderQuickReactionButton && renderQuickReactionButton()}
       </span>
-      {outgoingStatus && (
-        <MessageOutgoingStatus status={outgoingStatus} />
-      )}
-      {renderQuickReactionButton && renderQuickReactionButton()}
-    </span>
+      <Modal
+        isOpen={isEditHistoryOpen}
+        onClose={closeEditHistory}
+        title={lang('BobrGramEditHistory')}
+        className="message-edit-history-modal"
+        hasCloseButton
+      >
+        <div className="message-edit-history">
+          {message.editHistory?.map((entry, index) => (
+            <div className="message-edit-history-entry" key={`${entry.date}-${index}`}>
+              <div className="message-edit-history-date">
+                {formatDateTime(lang, secondsToDate(entry.date), {
+                  date: 'short', time: showSeconds ? 'long' : 'short',
+                })}
+              </div>
+              <div className="message-edit-history-text" dir="auto">
+                {entry.text || '—'}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Modal>
+    </>
   );
 };
 
 function formatEditedDate(
   lang: LangFn, messageDate: number, editDate: number, withFullDate?: boolean, isApproximate?: boolean,
+  withSeconds?: boolean,
 ) {
   const editedDate = secondsToDate(editDate);
   const originalDate = secondsToDate(messageDate);
-  const formattedTime = formatDateTime(lang, editedDate, { time: 'short' });
+  const formattedTime = formatDateTime(lang, editedDate, { time: withSeconds ? 'long' : 'short' });
   const time = isApproximate ? `${lang('MessageMetaApproximate')} ${formattedTime}` : formattedTime;
   const shouldShowDate = withFullDate || !isSameLocalDay(editedDate, originalDate);
 

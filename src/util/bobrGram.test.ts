@@ -1,22 +1,46 @@
-import { describe, expect, it } from 'vitest';
+import {
+  afterEach, describe, expect, it, vi,
+} from 'vitest';
 
 import {
-  isSmartVideoLinksEnabled,
-  setSmartVideoLinksEnabled,
-  SMART_VIDEO_LINKS_STORAGE_KEY,
+  BOBR_ANTI_EDIT_STORAGE_KEY, BOBR_FREE_TRANSLATE_STORAGE_KEY, BOBR_SHOW_SECONDS_STORAGE_KEY,
+  setBobrGramSettingEnabled, subscribeToBobrGramSetting,
 } from './bobrGram';
 
+const storageKeys = [
+  BOBR_ANTI_EDIT_STORAGE_KEY, BOBR_SHOW_SECONDS_STORAGE_KEY, BOBR_FREE_TRANSLATE_STORAGE_KEY,
+];
+
 describe('BobrGram settings', () => {
-  it('enables smart video links by default and persists the toggle', () => {
-    localStorage.removeItem(SMART_VIDEO_LINKS_STORAGE_KEY);
-    expect(isSmartVideoLinksEnabled()).toBe(true);
+  afterEach(() => {
+    storageKeys.forEach((key) => localStorage.removeItem(key));
+  });
 
-    setSmartVideoLinksEnabled(false);
-    expect(localStorage.getItem(SMART_VIDEO_LINKS_STORAGE_KEY)).toBe('false');
-    expect(isSmartVideoLinksEnabled()).toBe(false);
+  it('persists each setting independently', () => {
+    setBobrGramSettingEnabled('antiEdit', false);
+    setBobrGramSettingEnabled('showSeconds', false);
+    setBobrGramSettingEnabled('freeTranslate', false);
 
-    setSmartVideoLinksEnabled(true);
-    expect(localStorage.getItem(SMART_VIDEO_LINKS_STORAGE_KEY)).toBe('true');
-    expect(isSmartVideoLinksEnabled()).toBe(true);
+    expect(localStorage.getItem(BOBR_ANTI_EDIT_STORAGE_KEY)).toBe('false');
+    expect(localStorage.getItem(BOBR_SHOW_SECONDS_STORAGE_KEY)).toBe('false');
+    expect(localStorage.getItem(BOBR_FREE_TRANSLATE_STORAGE_KEY)).toBe('false');
+
+    setBobrGramSettingEnabled('antiEdit', true);
+    expect(localStorage.getItem(BOBR_ANTI_EDIT_STORAGE_KEY)).toBe('true');
+    expect(localStorage.getItem(BOBR_SHOW_SECONDS_STORAGE_KEY)).toBe('false');
+  });
+
+  it('notifies subscribers only about their own setting', () => {
+    const onAntiEdit = vi.fn();
+    const onShowSeconds = vi.fn();
+    const unsubscribeAntiEdit = subscribeToBobrGramSetting('antiEdit', onAntiEdit);
+    const unsubscribeShowSeconds = subscribeToBobrGramSetting('showSeconds', onShowSeconds);
+
+    setBobrGramSettingEnabled('antiEdit', false);
+    expect(onAntiEdit).toHaveBeenCalledWith(false);
+    expect(onShowSeconds).not.toHaveBeenCalled();
+
+    unsubscribeAntiEdit();
+    unsubscribeShowSeconds();
   });
 });

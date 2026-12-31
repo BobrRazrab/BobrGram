@@ -850,6 +850,31 @@
   }
 }
 
+// BobrGram translation
+.bobr-translation-trigger {
+  margin-top: 0.5rem;
+}
+
+.bobr-translation {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-background-secondary);
+}
+
+.bobr-translation-text {
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.bobr-translation-status {
+  color: var(--color-text-secondary);
+}
+
+.bobr-translation .Button {
+  margin-top: 0.375rem;
+}
+
 // Border-radius styles
 .message-content,
 .Album,
