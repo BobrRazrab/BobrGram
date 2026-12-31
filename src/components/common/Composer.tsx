@@ -154,6 +154,7 @@ import {
 import { areAiChatStylesEqual } from '../../util/aiComposeTones';
 import { areDeepEqual } from '../../util/areDeepEqual';
 import { revokeAttachmentUrls } from '../../util/attachments';
+import { isSmartVideoLinksEnabled, subscribeToSmartVideoLinks } from '../../util/bobrGram';
 import {
   IS_ANDROID, IS_IOS, IS_TOUCH_ENV, IS_VIDEO_RECORDING_SUPPORTED, IS_VOICE_RECORDING_SUPPORTED,
 } from '../../util/browser/windowEnvironment';
@@ -184,6 +185,12 @@ import buildAttachment, {
 } from '../middle/composer/helpers/buildAttachment';
 import { parseCheckList } from '../middle/composer/helpers/parseCheckList';
 import { getRichMessageText } from '../middle/composer/helpers/richEditorComposer';
+import {
+  downloadVideoAsFile,
+  findSmartVideoLink,
+  type SmartVideoLink,
+  transformSmartVideoLinksInFormattedText,
+} from '../middle/composer/smartVideoLinks';
 import { armSendCollapseReserve } from '../middle/helpers/messageListReserves';
 import {
   buildRichMessageFromFormatted,
@@ -227,6 +234,7 @@ import useLoadLinkPreview, { getLinkPreviewUrl } from '../middle/composer/hooks/
 import usePaidMessageConfirmation from '../middle/composer/hooks/usePaidMessageConfirmation';
 import useRichEditor from '../middle/composer/hooks/useRichEditor';
 import useRichMedia from '../middle/composer/hooks/useRichMedia';
+import useSmartVideoPaste from '../middle/composer/hooks/useSmartVideoPaste';
 import useVideoRecording from '../middle/composer/hooks/useVideoRecording';
 import useVoiceRecording from '../middle/composer/hooks/useVoiceRecording';
 
@@ -847,6 +855,30 @@ const Composer = ({
     handleRichMediaFiles(files, undefined, undefined, shouldSendAsFile);
   });
   const getRichMessage = richEditor.getCurrentValue;
+  const [areSmartVideoLinksEnabled, setAreSmartVideoLinksEnabled] = useState(isSmartVideoLinksEnabled);
+  const [isSmartVideoLoading, setIsSmartVideoLoading] = useState(false);
+  useEffect(() => subscribeToSmartVideoLinks(setAreSmartVideoLinksEnabled), []);
+
+  const currentComposerText = useDerivedState(
+    () => getRichMessageText(getRichMessage()),
+    [getRichMessage],
+  );
+  const canDetectSmartVideoLinks = Boolean(
+    areSmartVideoLinksEnabled && isForCurrentMessageList && isInMessageList && !isInStoryViewer
+    && !isInScheduledList && !editingMessage && !hasAttachments && !isAiRewriteActive,
+  );
+  const pastedSmartVideoLink = useSmartVideoPaste(
+    canDetectSmartVideoLinks, editableInputId, currentComposerText,
+  );
+  const smartVideoLink: SmartVideoLink | undefined = useMemo(() => {
+    if (!canDetectSmartVideoLinks) return undefined;
+    return findSmartVideoLink(currentComposerText) || pastedSmartVideoLink;
+  }, [canDetectSmartVideoLinks, currentComposerText, pastedSmartVideoLink]);
+  const getCurrentSmartVideoLink = useLastCallback(() => {
+    if (!canDetectSmartVideoLinks) return undefined;
+    return findSmartVideoLink(getRichMessageText(richEditor.getValue())) || pastedSmartVideoLink;
+  });
+
   const getHasInputContent = useDerivedSignal(
     () => richEditor.isReady && !richEditor.isEmpty(),
     // The value signal in deps is required to subscribe to its updates
@@ -2091,7 +2123,12 @@ const Composer = ({
     scheduleRepeatPeriod?: number,
     shouldSkipWebPagePreview?: boolean,
     shouldSkipAiRewrite?: boolean,
+    shouldSkipSmartVideoLinkCheck = false,
   ) => {
+    if (getCurrentSmartVideoLink() && !shouldSkipSmartVideoLinkCheck) {
+      showNotification({ message: 'Выберите «Отправить ссылкой» или «Отправить как видео».' });
+      return;
+    }
     if (!validateEphemeralReply() || !validateEphemeralCommand(Boolean(scheduledAt))) return;
     if (!checkSuggestedPostBalance()) return;
 
@@ -2157,7 +2194,13 @@ const Composer = ({
     scheduleRepeatPeriod?: number,
     shouldSkipWebPagePreview?: boolean,
     shouldSkipAiRewrite?: boolean,
+    shouldSkipSmartVideoLinkCheck = false,
   ) => {
+    if (getCurrentSmartVideoLink() && !shouldSkipSmartVideoLinkCheck) {
+      showNotification({ message: 'Выберите «Отправить ссылкой» или «Отправить как видео».' });
+      return;
+    }
+
     // Sent by hand before the handed-off transcript was, which then goes no more
     voiceTextHandOffRef.current = undefined;
     if (!checkCanSendRichContent()) {
@@ -2166,7 +2209,79 @@ const Composer = ({
 
     handleActionWithPaymentConfirmation(
       handleSend, isSilent, scheduledAt, scheduleRepeatPeriod, shouldSkipWebPagePreview, shouldSkipAiRewrite,
+      shouldSkipSmartVideoLinkCheck,
     );
+  });
+
+  const replaceSmartVideoLinksInComposer = useLastCallback((remove: boolean) => {
+    const value = richEditor.getValue();
+    const formatted = value.blocks.length ? getRichInputAsFormatted(value) : undefined;
+    const currentText = getRichMessageText(value);
+    const source = formatted && (formatted.text || !pastedSmartVideoLink)
+      ? formatted
+      : { text: currentText || pastedSmartVideoLink?.rawUrl || '' };
+    const transformed = transformSmartVideoLinksInFormattedText(source, remove);
+    updateRichMessage(buildRichMessageFromFormatted(transformed), true);
+  });
+
+  const sendSmartVideoLinkFallback = useLastCallback(() => {
+    replaceSmartVideoLinksInComposer(false);
+    showNotification({ message: 'Видео недоступно. Отправлена очищенная ссылка.' });
+    void handleSendWithConfirmation(false, undefined, undefined, undefined, true, true);
+  });
+
+  const sendSmartVideoAttachment = useLastCallback((attachment: ApiAttachment) => {
+    if (!checkCanSendRichContent()) return;
+    if (!validateEphemeralReply() || !validateEphemeralCommand(false) || !checkSuggestedPostBalance()) {
+      return;
+    }
+    replaceSmartVideoLinksInComposer(true);
+    handleSendCore(
+      [attachment], paidMessagesStars || 0, isSilentPosting, undefined, undefined, undefined, true,
+    );
+  });
+
+  const handleSmartVideoSend = useLastCallback(async (asVideo: boolean) => {
+    const link = getCurrentSmartVideoLink();
+    if (!link || isSmartVideoLoading || !checkCanSendRichContent()) return;
+    if (!validateEphemeralReply() || !validateEphemeralCommand(false) || !checkSuggestedPostBalance()) {
+      return;
+    }
+
+    setIsSmartVideoLoading(true);
+    if (!asVideo) {
+      try {
+        replaceSmartVideoLinksInComposer(false);
+        void handleSendWithConfirmation(false, undefined, undefined, undefined, true, true);
+      } finally {
+        setIsSmartVideoLoading(false);
+      }
+      return;
+    }
+
+    let file: File;
+    try {
+      file = await downloadVideoAsFile(link.cleanedUrl);
+    } catch {
+      sendSmartVideoLinkFallback();
+      setIsSmartVideoLoading(false);
+      return;
+    }
+
+    try {
+      if (file.size > fileSizeLimit || (!canSendVideos && !canSendDocuments)) {
+        throw new Error('Video is not allowed in this chat');
+      }
+      // Reuse the composer's normal attachment construction and preparation pipeline.
+      const attachment = await prepareAttachment(await buildAttachment(file.name, file, {
+        shouldSendAsFile: !canSendVideos || undefined,
+      }));
+      handleActionWithPaymentConfirmation(sendSmartVideoAttachment, attachment);
+    } catch {
+      sendSmartVideoLinkFallback();
+    } finally {
+      setIsSmartVideoLoading(false);
+    }
   });
 
   // Runs after the render that applies `aiMessageToSend`, so content flags and the paid message count match it.
@@ -3760,6 +3875,26 @@ const Composer = ({
             tabIndex={shouldShowAiButton && !isRichInputExpansionActive ? 0 : -1}
             onClick={handleOpenAiEditor}
           />
+          {smartVideoLink && (
+            <div className="smart-video-link-options" role="group" aria-label="Способ отправки видео-ссылки">
+              <Button
+                size="smaller"
+                color="translucent"
+                disabled={isSmartVideoLoading}
+                onClick={() => void handleSmartVideoSend(false)}
+              >
+                🔗 Отправить ссылкой
+              </Button>
+              <Button
+                size="smaller"
+                color="translucent"
+                disabled={isSmartVideoLoading}
+                onClick={() => void handleSmartVideoSend(true)}
+              >
+                🎬 Отправить как видео
+              </Button>
+            </div>
+          )}
           <MessageInput
             ref={inputRef}
             id={inputId}
