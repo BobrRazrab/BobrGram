@@ -845,6 +845,8 @@ export interface ApiMessage {
   isDeleting?: boolean;
   isDeletedLocally?: boolean;
   previousLocalId?: number;
+  // Local-only send correlation, retained by send-success updates and never sent to Telegram.
+  clientMessageId?: string;
   viewsCount?: number;
   forwardsCount?: number;
   isEdited?: boolean;

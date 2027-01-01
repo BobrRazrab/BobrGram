@@ -412,7 +412,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   ...buildEntries(SettingsScreens.News, ['NewsHiddenChannels'], { requires: 'hasNewsHiddenChannels' }),
 
   ...buildEntries(SettingsScreens.BobrGram, [
-    'BobrGramAntiEdit', 'BobrGramShowSeconds', 'BobrGramFreeTranslate',
+    'BobrGramAntiEdit', 'BobrGramShowSeconds', 'BobrGramAntiRestrict', 'BobrGramOnlineTracker',
   ]),
 
   ...buildEntries(SettingsScreens.Privacy, [

@@ -592,6 +592,7 @@ export function buildLocalMessage({
   messagePriceInStars,
   dice,
   action,
+  clientMessageId,
 }: {
   chat: ApiChat;
   lastMessageId?: number;
@@ -618,6 +619,7 @@ export function buildLocalMessage({
   messagePriceInStars?: number;
   dice?: string;
   action?: ApiMessageAction;
+  clientMessageId?: string;
 }) {
   const localId = getNextLocalMessageId(lastMessageId);
   const media = attachment && buildUploadingMedia(attachment);
@@ -641,6 +643,7 @@ export function buildLocalMessage({
   const message = {
     id: localId,
     chatId: chat.id,
+    ...(clientMessageId && { clientMessageId }),
     content: omitUndefined({
       text: formattedText,
       richMessage,

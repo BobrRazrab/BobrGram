@@ -32,6 +32,7 @@ import useKeyboardShortcuts from '../../../hooks/useKeyboardShortcuts';
 import useLang from '../../../hooks/useLang';
 import useLastCallback from '../../../hooks/useLastCallback';
 
+import BobrVaultModal from '../../common/BobrVaultModal';
 import Icon from '../../common/icons/Icon';
 import MainMenuDropdown from '../../common/MainMenuDropdown';
 import PeerChip from '../../common/PeerChip';
@@ -125,6 +126,7 @@ const LeftMainHeader = ({
   const { isMobile } = useAppLayout();
   const [isGhostModeEnabled, setIsGhostModeEnabled] = useState(getIsGhostModeEnabled);
   const [isBrilliantOpen, setIsBrilliantOpen] = useState(false);
+  const [isVaultOpen, setIsVaultOpen] = useState(false);
 
   useEffect(() => subscribeToGhostMode(setIsGhostModeEnabled), []);
 
@@ -228,6 +230,14 @@ const LeftMainHeader = ({
 
   const handleBrilliantClose = useLastCallback(() => {
     setIsBrilliantOpen(false);
+  });
+
+  const handleVaultOpen = useLastCallback(() => {
+    setIsVaultOpen(true);
+  });
+
+  const handleVaultClose = useLastCallback(() => {
+    setIsVaultOpen(false);
   });
 
   const handleLockScreen = useLastCallback(() => {
@@ -343,6 +353,23 @@ const LeftMainHeader = ({
             onClick={handleGhostModeToggle}
           />
         </div>
+        <div className="search-yielding-button bobr-vault-launcher" inert={isSearchRelevant}>
+          <Button
+            round
+            ripple={!isMobile}
+            size="smaller"
+            color="translucent"
+            className="bobr-vault-launcher-button"
+            ariaLabel={lang('BobrGramVaultOpen')}
+            testId="bobr-vault-button"
+            onClick={handleVaultOpen}
+          >
+            💾
+          </Button>
+          <span className="bobr-vault-tooltip" role="tooltip" aria-hidden="true">
+            {lang('BobrGramVaultOpen')}
+          </span>
+        </div>
         <div className="search-yielding-button brilliant-launcher" inert={isSearchRelevant}>
           <Button
             round
@@ -404,6 +431,7 @@ const LeftMainHeader = ({
         </ShowTransition>
       </div>
       <BrilliantChessModal isOpen={isBrilliantOpen} onClose={handleBrilliantClose} />
+      <BobrVaultModal isOpen={isVaultOpen} onClose={handleVaultClose} />
     </div>
   );
 };

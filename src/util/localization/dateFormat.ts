@@ -273,9 +273,11 @@ export function formatWeekday(lang: LangFn, day: number, isShort?: boolean) {
   return formatDateTime(lang, date, { weekday: isShort ? 'short' : 'long' });
 }
 
-export function formatRegistrationMonth(lang: LangFn, dateString: string) {
+export function formatRegistrationMonth(lang: LangFn, dateString: string, isShort = false) {
   const [month, year] = dateString.split('.').map(Number);
-  return formatDateTime(lang, new Date(year, month - 1), { date: 'long', includeDay: false });
+  return formatDateTime(lang, new Date(year, month - 1), {
+    date: isShort ? 'short' : 'long', includeDay: false,
+  });
 }
 
 function formatAbsoluteDateTime(lang: LangFn, date: Date, options: FormatDateTimeOptions) {

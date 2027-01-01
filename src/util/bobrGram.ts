@@ -4,11 +4,14 @@ const GHOST_MODE_CHANGE_EVENT = 'bobr-ghost-mode-change';
 
 export const BOBR_ANTI_EDIT_STORAGE_KEY = 'bobr_anti_edit';
 export const BOBR_SHOW_SECONDS_STORAGE_KEY = 'bobr_show_seconds';
-export const BOBR_FREE_TRANSLATE_STORAGE_KEY = 'bobr_free_translate';
+export const BOBR_ANTI_RESTRICT_STORAGE_KEY = 'bobr_anti_restrict';
+export const BOBR_ONLINE_TRACKER_STORAGE_KEY = 'bobr_online_tracker_enabled';
+export const BOBR_ONLINE_WATCHLIST_STORAGE_KEY = 'bobr_online_watchlist';
 
 const BOBR_SETTING_CHANGE_EVENT = 'bobr-setting-change';
+const BOBR_ONLINE_WATCHLIST_CHANGE_EVENT = 'bobr-online-watchlist-change';
 
-export type BobrGramSetting = 'antiEdit' | 'showSeconds' | 'freeTranslate';
+export type BobrGramSetting = 'antiEdit' | 'showSeconds' | 'antiRestrict' | 'onlineTracker';
 
 type BobrGramSettingChange = {
   setting: BobrGramSetting;
@@ -18,13 +21,15 @@ type BobrGramSettingChange = {
 const settingStorageKeys: Record<BobrGramSetting, string> = {
   antiEdit: BOBR_ANTI_EDIT_STORAGE_KEY,
   showSeconds: BOBR_SHOW_SECONDS_STORAGE_KEY,
-  freeTranslate: BOBR_FREE_TRANSLATE_STORAGE_KEY,
+  antiRestrict: BOBR_ANTI_RESTRICT_STORAGE_KEY,
+  onlineTracker: BOBR_ONLINE_TRACKER_STORAGE_KEY,
 };
 
 const settingValues: Record<BobrGramSetting, boolean> = {
   antiEdit: true,
   showSeconds: true,
-  freeTranslate: true,
+  antiRestrict: true,
+  onlineTracker: true,
 };
 
 let ghostMode = false;
@@ -82,7 +87,8 @@ export function isBobrGramSettingEnabled(setting: BobrGramSetting) {
   if (typeof window === 'undefined') return settingValues[setting];
 
   try {
-    settingValues[setting] = localStorage.getItem(settingStorageKeys[setting]) !== 'false';
+    const stored = localStorage.getItem(settingStorageKeys[setting]);
+    if (stored?.length !== undefined) settingValues[setting] = stored !== 'false';
   } catch {
     // Keep the in-memory default when storage is unavailable.
   }
@@ -126,6 +132,63 @@ export function isShowSecondsEnabled() {
   return isBobrGramSettingEnabled('showSeconds');
 }
 
-export function isFreeTranslateEnabled() {
-  return isBobrGramSettingEnabled('freeTranslate');
+export function isAntiRestrictEnabled() {
+  return isBobrGramSettingEnabled('antiRestrict');
+}
+
+export function isOnlineTrackerEnabled() {
+  return isBobrGramSettingEnabled('onlineTracker');
+}
+
+let onlineWatchlistCache: string[] | undefined;
+
+export function getBobrOnlineWatchlist() {
+  if (typeof window === 'undefined') return onlineWatchlistCache || [];
+
+  try {
+    const stored = localStorage.getItem(BOBR_ONLINE_WATCHLIST_STORAGE_KEY);
+    if (!stored) return onlineWatchlistCache || [];
+
+    const parsed: unknown = JSON.parse(stored);
+    const ids = Array.isArray(parsed)
+      ? parsed
+      : (parsed && typeof parsed === 'object' && Array.isArray((parsed as { userIds?: unknown }).userIds)
+        ? (parsed as { userIds: unknown[] }).userIds
+        : []);
+    onlineWatchlistCache = ids.filter((id): id is string => typeof id === 'string' && Boolean(id));
+  } catch {
+    // Keep the last usable list when storage is unavailable or malformed.
+  }
+  return onlineWatchlistCache || [];
+}
+
+export function isBobrOnlineWatchlistUser(userId: string, userIds?: string[]) {
+  return (userIds || getBobrOnlineWatchlist()).includes(userId);
+}
+
+export function toggleBobrOnlineWatchlistUser(userId: string) {
+  const current = getBobrOnlineWatchlist();
+  const isWatched = current.includes(userId);
+  const next = isWatched ? current.filter((id) => id !== userId) : [...current, userId];
+  onlineWatchlistCache = next;
+
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(BOBR_ONLINE_WATCHLIST_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Keep the in-memory list when storage is unavailable.
+    }
+    window.dispatchEvent(new CustomEvent(BOBR_ONLINE_WATCHLIST_CHANGE_EVENT, {
+      detail: { userId, isWatched: !isWatched },
+    }));
+  }
+
+  return !isWatched;
+}
+
+export function subscribeToBobrOnlineWatchlist(callback: () => void) {
+  if (typeof window === 'undefined') return () => undefined;
+
+  window.addEventListener(BOBR_ONLINE_WATCHLIST_CHANGE_EVENT, callback);
+  return () => window.removeEventListener(BOBR_ONLINE_WATCHLIST_CHANGE_EVENT, callback);
 }

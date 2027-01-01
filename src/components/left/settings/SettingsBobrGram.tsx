@@ -11,7 +11,9 @@ import useHistoryBack from '../../../hooks/useHistoryBack';
 import useLang from '../../../hooks/useLang';
 import useLastCallback from '../../../hooks/useLastCallback';
 
+import BobrVaultModal from '../../common/BobrVaultModal';
 import Island from '../../gili/layout/Island';
+import Button from '../../ui/Button';
 import Checkbox from '../../ui/Checkbox';
 
 type OwnProps = {
@@ -28,9 +30,11 @@ const SettingsBobrGram = ({
 
   const [isAntiDeleteEnabled, setIsAntiDeleteEnabled] = useState(isAntiDeleteMessagesEnabled);
   const [isGhostModeEnabled, setIsGhostModeEnabled] = useState(getIsGhostModeEnabled);
+  const [isVaultOpen, setIsVaultOpen] = useState(false);
   const isAntiEditEnabled = useBobrGramSetting('antiEdit');
   const isShowSecondsEnabled = useBobrGramSetting('showSeconds');
-  const isFreeTranslateEnabled = useBobrGramSetting('freeTranslate');
+  const isAntiRestrictEnabled = useBobrGramSetting('antiRestrict');
+  const isOnlineTrackerEnabled = useBobrGramSetting('onlineTracker');
 
   useEffect(() => subscribeToGhostMode(setIsGhostModeEnabled), []);
 
@@ -56,8 +60,20 @@ const SettingsBobrGram = ({
     setBobrGramSettingEnabled('showSeconds', checked);
   });
 
-  const handleFreeTranslateToggle = useLastCallback((checked: boolean) => {
-    setBobrGramSettingEnabled('freeTranslate', checked);
+  const handleAntiRestrictToggle = useLastCallback((checked: boolean) => {
+    setBobrGramSettingEnabled('antiRestrict', checked);
+  });
+
+  const handleOnlineTrackerToggle = useLastCallback((checked: boolean) => {
+    setBobrGramSettingEnabled('onlineTracker', checked);
+  });
+
+  const handleVaultOpen = useLastCallback(() => {
+    setIsVaultOpen(true);
+  });
+
+  const handleVaultClose = useLastCallback(() => {
+    setIsVaultOpen(false);
   });
 
   return (
@@ -88,13 +104,23 @@ const SettingsBobrGram = ({
           onCheck={handleShowSecondsToggle}
         />
         <Checkbox
-          label={lang('BobrGramFreeTranslate')}
-          subLabel={lang('BobrGramFreeTranslateDesc')}
-          checked={isFreeTranslateEnabled}
-          onCheck={handleFreeTranslateToggle}
+          label={lang('BobrGramAntiRestrict')}
+          subLabel={lang('BobrGramAntiRestrictDesc')}
+          checked={isAntiRestrictEnabled}
+          onCheck={handleAntiRestrictToggle}
+        />
+        <Checkbox
+          label={lang('BobrGramOnlineTracker')}
+          subLabel={lang('BobrGramOnlineTrackerDesc')}
+          checked={isOnlineTrackerEnabled}
+          onCheck={handleOnlineTrackerToggle}
         />
       </Island>
+      <Button fluid color="secondary" onClick={handleVaultOpen}>
+        {lang('BobrGramVaultOpen')}
+      </Button>
       <p className="settings-item-description pt-3" dir="auto">{lang('BobrGramSettingsDesc')}</p>
+      <BobrVaultModal isOpen={isVaultOpen} onClose={handleVaultClose} />
     </div>
   );
 };

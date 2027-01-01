@@ -22,6 +22,7 @@ import { renderMessageText } from '../common/helpers/renderMessageText';
 import selectViewableMedia from './helpers/getViewableMedia';
 
 import useAppLayout from '../../hooks/useAppLayout';
+import useBobrGramMessageProtection from '../../hooks/useBobrGramMessageProtection';
 import useCurrentTimeSignal from '../../hooks/useCurrentTimeSignal';
 import useLang from '../../hooks/useLang';
 import useLastCallback from '../../hooks/useLastCallback';
@@ -75,7 +76,7 @@ const MediaViewerContent = ({
   textMessage,
   origin,
   withAnimation,
-  isProtected,
+  isProtected: isMessageProtected,
   volume,
   playbackRate,
   isMuted,
@@ -92,6 +93,11 @@ const MediaViewerContent = ({
 
   const lang = useLang();
   const captionContainerId = useUniqueId();
+  const viewerMessage = item.type === 'message' ? item.message : undefined;
+  const pageMedia = item.type === 'pageBlock' ? item.pageMedia : undefined;
+  const isProtected = useBobrGramMessageProtection(
+    viewerMessage, isMessageProtected, pageMedia?.isProtected,
+  );
 
   const isAvatar = item.type === 'avatar';
   const isSponsoredMessage = item.type === 'sponsoredMessage';

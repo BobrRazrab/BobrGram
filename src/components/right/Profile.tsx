@@ -81,6 +81,12 @@ import {
 } from '../../util/animations/viewTransitionTypes.ts';
 import { areDeepEqual } from '../../util/areDeepEqual';
 import { areRecordsShallowEqual } from '../../util/areShallowEqual';
+import { getBobrRegistrationDate } from '../../util/bobrAccountDate';
+import {
+  isBobrOnlineWatchlistUser, subscribeToBobrOnlineWatchlist, toggleBobrOnlineWatchlistUser,
+} from '../../util/bobrGram';
+import { unlockBobrOnlineAudio } from '../../util/bobrOnline';
+import { getBobrGramMessageProtection } from '../../util/bobrProtection';
 import { IS_TOUCH_ENV } from '../../util/browser/windowEnvironment';
 import buildClassName from '../../util/buildClassName';
 import { captureEvents, SwipeDirection } from '../../util/captureEvents';
@@ -88,6 +94,7 @@ import { copyTextToClipboard } from '../../util/clipboard';
 import { getRawPeerId, isUserId } from '../../util/entities/ids';
 import { getGridCornerClassName } from '../../util/gridCorners';
 import { buildCollectionByKey } from '../../util/iteratees.ts';
+import { formatRegistrationMonth } from '../../util/localization/dateFormat';
 import { MEMO_EMPTY_ARRAY } from '../../util/memo';
 import { resolveTransitionName } from '../../util/resolveTransitionName.ts';
 import { openStoryMediaPicker } from '../../util/storyPosting';
@@ -99,6 +106,7 @@ import { useViewTransition } from '../../hooks/animations/useViewTransition';
 import { useVtn } from '../../hooks/animations/useVtn.ts';
 import usePeerStoriesPolling from '../../hooks/polling/usePeerStoriesPolling';
 import useTopOverscroll from '../../hooks/scroll/useTopOverscroll.tsx';
+import useBobrGramSetting from '../../hooks/useBobrGramSetting';
 import useCurrentOrPrev from '../../hooks/useCurrentOrPrev';
 import useEffectWithPrevDeps from '../../hooks/useEffectWithPrevDeps';
 import useFlag from '../../hooks/useFlag';
@@ -386,6 +394,10 @@ const Profile = ({
   const shouldSkipTransitionRef = useRef(false);
 
   const lang = useLang();
+  const isAntiRestrictEnabled = useBobrGramSetting('antiRestrict');
+  const getIsMessageProtectedForUi = (message: ApiMessage) => getBobrGramMessageProtection(
+    message, Boolean(isChatProtected || message.isProtected), isAntiRestrictEnabled,
+  );
 
   const [isGiftTransitionEnabled, enableGiftTransition, disableGiftTransition] = useFlag();
 
@@ -402,6 +414,28 @@ const Profile = ({
 
   const isUser = isUserId(chatId);
   const numericChatId = useMemo(() => getRawPeerId(chatId).toString(), [chatId]);
+  const registrationDate = useMemo(() => {
+    if (!isUser || numericChatId.startsWith('-')) return undefined;
+
+    const registrationMonth = getBobrRegistrationDate(numericChatId);
+    if (!registrationMonth) return undefined;
+
+    const formattedMonth = formatRegistrationMonth(lang, registrationMonth, true)
+      .replace(/\s*г\.$/u, '')
+      .replace(/\.(?=\s)/u, '');
+    return `≈ ${formattedMonth}`;
+  }, [isUser, numericChatId, lang]);
+  const [isOnlineWatchlistUser, setIsOnlineWatchlistUser] = useState(
+    () => isBobrOnlineWatchlistUser(chatId),
+  );
+
+  useEffect(() => {
+    setIsOnlineWatchlistUser(isBobrOnlineWatchlistUser(chatId));
+    return subscribeToBobrOnlineWatchlist(() => {
+      setIsOnlineWatchlistUser(isBobrOnlineWatchlistUser(chatId));
+    });
+  }, [chatId]);
+
   const validMainTabTypes = isUser ? VALID_USER_MAIN_TAB_TYPES : VALID_CHANNEL_MAIN_TAB_TYPES;
   const mainTab = peerFullInfo?.mainTab;
 
@@ -742,6 +776,16 @@ const Profile = ({
   const handleCopyId = useLastCallback(() => {
     const isCopied = copyTextToClipboard(numericChatId);
     showNotification({ message: { key: isCopied ? 'TextCopied' : 'GeneralError' } });
+  });
+
+  const handleOnlineWatchlistToggle = useLastCallback(() => {
+    unlockBobrOnlineAudio();
+    const isWatched = toggleBobrOnlineWatchlistUser(chatId);
+    showNotification({
+      message: isWatched
+        ? lang('BobrGramOnlineWatchlistEnabled')
+        : lang('BobrGramOnlineWatchlistDisabled'),
+    });
   });
 
   const { handleScroll } = useProfileState({
@@ -1158,7 +1202,7 @@ const Profile = ({
               message={message}
               mediaIndex={mediaIndex}
               className={getGridCornerClassName(i, items.length)}
-              isProtected={isChatProtected || message.isProtected}
+              isProtected={getIsMessageProtectedForUi(message)}
               canAutoPlay={canAutoPlayGifs}
               observeIntersection={observeIntersectionForMedia}
               onClick={handleSelectMedia}
@@ -1184,7 +1228,7 @@ const Profile = ({
               datetime={message.date}
               fileSize="small"
               className="scroll-item"
-              noDownload={isChatProtected || message.isProtected}
+              noDownload={getIsMessageProtectedForUi(message)}
               isDownloading={getIsDownloading(activeDownloads, getMessageDocument(message)!)}
               observeIntersection={observeIntersectionForMedia}
               onDateClick={handleMessageFocus}
@@ -1200,7 +1244,7 @@ const Profile = ({
             <WebLink
               key={id}
               message={messagesById[id]}
-              isProtected={isChatProtected || messagesById[id].isProtected}
+              isProtected={getIsMessageProtectedForUi(messagesById[id])}
               observeIntersection={observeIntersectionForMedia}
               contextActions={getMessageContextActions(messagesById[id])}
               onMessageClick={handleMessageFocus}
@@ -1220,7 +1264,7 @@ const Profile = ({
               onPlay={handlePlayAudio}
               onDateClick={handleMessageFocus}
               contextActions={getMessageContextActions(message)}
-              canDownload={!isChatProtected && !message.isProtected}
+              canDownload={!getIsMessageProtectedForUi(message)}
               isDownloading={getIsDownloading(activeDownloads, message.content.audio!)}
             />
           ))
@@ -1243,7 +1287,7 @@ const Profile = ({
                 onPlay={handlePlayAudio}
                 onDateClick={handleMessageFocus}
                 contextActions={getMessageContextActions(message)}
-                canDownload={!isChatProtected && !message.isProtected}
+                canDownload={!getIsMessageProtectedForUi(message)}
                 isDownloading={getIsDownloading(activeDownloads, media)}
               />
             );
@@ -1455,6 +1499,28 @@ const Profile = ({
             ripple
             onClick={handleCopyId}
           />
+          {registrationDate && (
+            <Row
+              title={lang('BobrGramRegistrationDate')}
+              subtitle={registrationDate}
+              titleDir="auto"
+              subtitleDir="auto"
+              dividerInset={RowDividerInset.WideCompact}
+              isStatic
+            />
+          )}
+          {isUser && chatId !== currentUserId && (
+            <Button
+              className={styles.onlineWatchlist}
+              fluid
+              color={isOnlineWatchlistUser ? 'primary' : 'secondary'}
+              ariaLabel={lang('BobrGramOnlineWatchlist')}
+              onClick={handleOnlineWatchlistToggle}
+            >
+              {lang('BobrGramOnlineWatchlist')}
+              {isOnlineWatchlistUser ? ' ✓' : ''}
+            </Button>
+          )}
         </Island>
       </div>
     );
