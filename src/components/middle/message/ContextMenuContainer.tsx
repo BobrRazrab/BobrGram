@@ -46,6 +46,7 @@ import {
   isOwnMessage,
   isUserRightBanned,
 } from '../../../global/helpers';
+import { getPeerFullTitle } from '../../../global/helpers/peers';
 import { getMessageReplyInfo } from '../../../global/helpers/replies';
 import {
   selectActiveDownloads,
@@ -69,11 +70,13 @@ import {
   selectIsPremiumPurchaseBlocked,
   selectIsReactionPickerOpen,
   selectMessageTranslations,
+  selectPeer,
   selectPeerStory,
   selectPollFromMessage,
   selectRequestedChatTranslationLanguage,
   selectRequestedChatTranslationTone,
   selectRequestedMessageTranslationLanguage,
+  selectSender,
   selectStickerSet,
   selectTabState,
   selectTopic,
@@ -84,6 +87,7 @@ import {
 } from '../../../global/selectors';
 import { selectMessageDownloadableMedia } from '../../../global/selectors/media';
 import { selectSavedDialogIdFromMessage, selectThreadInfo } from '../../../global/selectors/threads';
+import { saveMessageToVault } from '../../../util/bobrVault';
 import buildClassName from '../../../util/buildClassName';
 import { copyTextToClipboard } from '../../../util/clipboard';
 import { isUserId } from '../../../util/entities/ids';
@@ -96,6 +100,7 @@ import { getSelectionAsRichQuote } from './helpers/getSelectionAsRichQuote';
 import { isSelectionRangeInsideMessage } from './helpers/isSelectionRangeInsideMessage';
 
 import { useShallowSelector } from '../../../hooks/data/useSelector';
+import useBobrGramMessageProtection from '../../../hooks/useBobrGramMessageProtection';
 import useFlag from '../../../hooks/useFlag';
 import useLang from '../../../hooks/useLang';
 import useLastCallback from '../../../hooks/useLastCallback';
@@ -119,8 +124,6 @@ export type OwnProps = {
   detectedLanguage?: string;
   repliesThreadInfo?: ApiThreadInfo;
   className?: string;
-  canBobrTranslate?: boolean;
-  onBobrTranslate?: NoneToVoidFunction;
   onClose: NoneToVoidFunction;
   onCloseAnimationEnd: NoneToVoidFunction;
 };
@@ -151,6 +154,7 @@ type StateProps = {
   canFaveSticker?: boolean;
   canUnfaveSticker?: boolean;
   canCopy?: boolean;
+  canCopyNumber?: boolean;
   canTranslate?: boolean;
   canShowOriginal?: boolean;
   isMessageTranslated?: boolean;
@@ -235,6 +239,7 @@ const ContextMenuContainer = ({
   canFaveSticker,
   canUnfaveSticker,
   canCopy,
+  canCopyNumber,
   canCopyLink,
   canSelect,
   canDownload,
@@ -264,14 +269,12 @@ const ContextMenuContainer = ({
   canSendGram,
   canDeclineOnchainOffer,
   className,
-  canBobrTranslate,
   savedDialogId,
   noForwardsMyEnabled,
   noForwardsPeerEnabled,
   savedMusicById,
   isSavedMusicLoading,
   isMessageProtected,
-  onBobrTranslate,
   onClose,
   onCloseAnimationEnd,
 }: OwnProps & StateProps) => {
@@ -322,6 +325,7 @@ const ContextMenuContainer = ({
   } = getActions();
 
   const lang = useLang();
+  const isProtectedForUi = useBobrGramMessageProtection(message, isMessageProtected);
   const userFullName = getUserFullName(lang, user);
 
   const noForwardsNotice = noForwardsPeerEnabled
@@ -742,6 +746,22 @@ const ContextMenuContainer = ({
     closeMenu();
   });
 
+  const handleSaveToVault = useLastCallback(async () => {
+    closeMenu();
+    try {
+      const global = getGlobal();
+      const sender = selectSender(global, message);
+      const chatPeer = selectPeer(global, message.chatId);
+      await saveMessageToVault(message, {
+        senderName: (sender && getPeerFullTitle(lang, sender)) || userFullName || '',
+        chatTitle: (chatPeer && getPeerFullTitle(lang, chatPeer)) || '',
+      });
+      showNotification({ message: lang('BobrGramVaultSaved') });
+    } catch {
+      showNotification({ message: { key: 'GeneralError' } });
+    }
+  });
+
   const handleToggleMusicInProfile = useLastCallback(() => {
     toggleMusicInProfile({ audio: audio! });
     closeMenu();
@@ -778,11 +798,6 @@ const ContextMenuContainer = ({
 
   const handleReactionPickerOpen = useLastCallback((position: IAnchorPosition) => {
     openMessageReactionPicker({ chatId: message.chatId, messageId: message.id, position });
-  });
-
-  const handleBobrTranslate = useLastCallback(() => {
-    onBobrTranslate?.();
-    closeMenu();
   });
 
   const handleTranslate = useLastCallback(() => {
@@ -877,11 +892,11 @@ const ContextMenuContainer = ({
         canRepostToStory={canRepostToStory}
         canFaveSticker={canFaveSticker}
         canUnfaveSticker={canUnfaveSticker}
-        canCopy={canCopy}
+        canCopy={canCopyNumber || (!isProtectedForUi && canCopy)}
         canCopyLink={canCopyLink}
         canSelect={canSelect}
-        canDownload={canDownload}
-        canSaveGif={canSaveGif}
+        canDownload={!isProtectedForUi && canDownload}
+        canSaveGif={!isProtectedForUi && canSaveGif}
         canManageMusicInProfile={canManageMusicInProfile}
         isMusicProfileStatusLoaded={isMusicProfileStatusLoaded}
         isMusicProfileActionLoading={isSavedMusicLoading}
@@ -890,7 +905,6 @@ const ContextMenuContainer = ({
         canClosePoll={canClosePoll}
         canShowSeenBy={canShowSeenBy}
         canTranslate={canTranslate}
-        canBobrTranslate={canBobrTranslate}
         canShowOriginal={canShowOriginal}
         canSelectLanguage={canSelectLanguage}
         currentTranslationTone={currentTranslationTone}
@@ -927,6 +941,7 @@ const ContextMenuContainer = ({
         onCopyNumber={handleCopyNumber}
         onDownload={handleDownloadClick}
         onSaveGif={handleSaveGif}
+        onSaveToVault={handleSaveToVault}
         onToggleMusicInProfile={handleToggleMusicInProfile}
         onCancelVote={handleCancelVote}
         onClosePoll={openClosePollDialog}
@@ -937,7 +952,6 @@ const ContextMenuContainer = ({
         onShowReactors={handleOpenReactorListModal}
         onReactionPickerOpen={handleReactionPickerOpen}
         onTranslate={handleTranslate}
-        onBobrTranslate={handleBobrTranslate}
         onTranslateWithTone={handleTranslateWithTone}
         onShowOriginal={handleShowOriginal}
         onSelectLanguage={handleSelectLanguage}
@@ -1123,12 +1137,13 @@ export default memo(withGlobal<OwnProps>(
       canRepostToStory: selectCanRepostMessageToStory(global, albumTargetMessage ?? message),
       canFaveSticker: !message.isEphemeral && !isScheduled && canFaveSticker,
       canUnfaveSticker: !message.isEphemeral && !isScheduled && canUnfaveSticker,
-      canCopy: (canCopyNumber || (!isProtected && canCopy)),
+      canCopy,
+      canCopyNumber,
       isMessageProtected: isProtected,
       canCopyLink: !message.isEphemeral && !isScheduled && canCopyLink,
       canSelect: !message.isEphemeral && canSelect,
-      canDownload: !isProtected && canDownload,
-      canSaveGif: !isProtected && canSaveGif,
+      canDownload,
+      canSaveGif,
       canRevote: !message.isEphemeral && canRevote,
       canClosePoll: !message.isEphemeral && !isScheduled && canClosePoll,
       activeDownloads,

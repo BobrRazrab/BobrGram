@@ -3,13 +3,11 @@ import {
 } from 'vitest';
 
 import {
-  BOBR_ANTI_EDIT_STORAGE_KEY, BOBR_FREE_TRANSLATE_STORAGE_KEY, BOBR_SHOW_SECONDS_STORAGE_KEY,
+  BOBR_ANTI_EDIT_STORAGE_KEY, BOBR_SHOW_SECONDS_STORAGE_KEY,
   setBobrGramSettingEnabled, subscribeToBobrGramSetting,
 } from './bobrGram';
 
-const storageKeys = [
-  BOBR_ANTI_EDIT_STORAGE_KEY, BOBR_SHOW_SECONDS_STORAGE_KEY, BOBR_FREE_TRANSLATE_STORAGE_KEY,
-];
+const storageKeys = [BOBR_ANTI_EDIT_STORAGE_KEY, BOBR_SHOW_SECONDS_STORAGE_KEY];
 
 describe('BobrGram settings', () => {
   afterEach(() => {
@@ -19,11 +17,9 @@ describe('BobrGram settings', () => {
   it('persists each setting independently', () => {
     setBobrGramSettingEnabled('antiEdit', false);
     setBobrGramSettingEnabled('showSeconds', false);
-    setBobrGramSettingEnabled('freeTranslate', false);
 
     expect(localStorage.getItem(BOBR_ANTI_EDIT_STORAGE_KEY)).toBe('false');
     expect(localStorage.getItem(BOBR_SHOW_SECONDS_STORAGE_KEY)).toBe('false');
-    expect(localStorage.getItem(BOBR_FREE_TRANSLATE_STORAGE_KEY)).toBe('false');
 
     setBobrGramSettingEnabled('antiEdit', true);
     expect(localStorage.getItem(BOBR_ANTI_EDIT_STORAGE_KEY)).toBe('true');

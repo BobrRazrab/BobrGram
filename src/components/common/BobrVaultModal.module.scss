@@ -1,0 +1,156 @@
+.modal {
+  max-width: 46rem;
+}
+
+.content {
+  padding: 0 1rem 1rem;
+}
+
+.vault {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(36rem, calc(100vw - 3rem));
+}
+
+.search {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--color-background-secondary);
+  border-radius: var(--border-radius-messages);
+
+  font: inherit;
+  color: var(--color-text);
+
+  background: var(--color-background-secondary);
+  outline: none;
+
+  &:focus {
+    border-color: var(--color-primary);
+  }
+}
+
+.list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  max-height: 60vh;
+  padding: 0.125rem;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  padding: 0.75rem;
+  border-radius: var(--border-radius-messages);
+
+  background: var(--color-background-secondary);
+}
+
+.imageButton {
+  cursor: pointer;
+
+  overflow: hidden;
+  display: block;
+
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--border-radius-messages);
+
+  background: none;
+
+  .vaultImage {
+    display: block;
+    width: 100%;
+    max-height: 18rem;
+    object-fit: cover;
+  }
+}
+
+.itemBody {
+  min-width: 0;
+}
+
+.text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+
+  margin-top: 0.5rem;
+
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.savedAt {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--color-text-meta);
+}
+
+.itemFooter {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.empty,
+.error {
+  padding: 1.5rem 0.5rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.error {
+  color: var(--color-text-secondary);
+}
+
+.imagePreview {
+  position: fixed;
+  z-index: 10000;
+  inset: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 2rem;
+
+  background: rgb(0 0 0 / 85%);
+
+  .previewImage {
+    max-width: 90vw;
+    max-height: 85vh;
+    object-fit: contain;
+  }
+}
+
+.previewClose {
+  cursor: pointer;
+
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 50%;
+
+  font-size: 2rem;
+  line-height: 1;
+  color: #fff;
+
+  background: rgb(0 0 0 / 45%);
+}

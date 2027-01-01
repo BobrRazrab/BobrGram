@@ -415,21 +415,32 @@ export interface LangPair {
   'AuthTitle': undefined;
   'BobrGramSettings': undefined;
   'BobrGramSettingsDesc': undefined;
+  'BobrGramVaultSave': undefined;
+  'BobrGramVaultOpen': undefined;
+  'BobrGramVaultSaved': undefined;
+  'BobrGramVaultSearch': undefined;
+  'BobrGramVaultLoading': undefined;
+  'BobrGramVaultError': undefined;
+  'BobrGramVaultEmpty': undefined;
+  'BobrGramVaultNotFound': undefined;
+  'BobrGramVaultDelete': undefined;
+  'BobrGramVaultImage': undefined;
+  'BobrGramVaultClose': undefined;
+  'BobrGramRegistrationDate': undefined;
   'BobrGramAntiDelete': undefined;
   'BobrGramAntiDeleteDesc': undefined;
   'BobrGramAntiEdit': undefined;
   'BobrGramAntiEditDesc': undefined;
   'BobrGramShowSeconds': undefined;
   'BobrGramShowSecondsDesc': undefined;
-  'BobrGramFreeTranslate': undefined;
-  'BobrGramFreeTranslateDesc': undefined;
-  'BobrGramKeyboardLayout': undefined;
-  'BobrGramKeyboardLayoutAria': undefined;
+  'BobrGramAntiRestrict': undefined;
+  'BobrGramAntiRestrictDesc': undefined;
+  'BobrGramOnlineTracker': undefined;
+  'BobrGramOnlineTrackerDesc': undefined;
+  'BobrGramOnlineWatchlist': undefined;
+  'BobrGramOnlineWatchlistEnabled': undefined;
+  'BobrGramOnlineWatchlistDisabled': undefined;
   'BobrGramEditHistory': undefined;
-  'BobrGramTranslate': undefined;
-  'BobrGramTranslationPending': undefined;
-  'BobrGramHideTranslation': undefined;
-  'BobrGramTranslationFailed': undefined;
   'BobrGramUserId': undefined;
   'BobrGramChatId': undefined;
   'BobrGramGhostMode': undefined;
@@ -4240,6 +4251,9 @@ export interface LangPairWithVariables<V = LangVariable> {
   'SimBindText': {
     'phone': V;
   };
+  'BobrGramOnlineNotification': {
+    'user': V;
+  };
   'AutodownloadSizeLimitUpTo': {
     'limit': V;
   };
@@ -7698,6 +7712,7 @@ export interface LangKeyGroups {
       | 'BotInviteReportConfirm'
       | 'ChatListDeleteForEveryone'
       | 'ConversationPinMessagesFor'
+      | 'BobrGramOnlineNotification'
       | 'WebAppShareMessageInfo'
       | 'NewContactPhoneHiddenText'
       | 'AddContactSharedContactExceptionInfo'

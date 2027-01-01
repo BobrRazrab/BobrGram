@@ -1007,6 +1007,8 @@ export type SendMessageParams = {
   isReaction?: true; // Reaction to the story are sent in the form of a message
   messagePriceInStars?: number;
   localMessage?: ApiMessage;
+  // Local-only correlation for Composer features; never included in the Telegram request.
+  clientMessageId?: string;
   forwardedLocalMessagesSlice?: ForwardedLocalMessagesSlice;
   forwardParams?: ForwardMessagesParams;
   isStoryReply?: boolean;

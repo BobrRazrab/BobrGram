@@ -103,6 +103,7 @@ import {
   selectChatFullInfo,
   selectChatHistoryTtl,
   selectChatMessage,
+  selectChatMessages,
   selectChatType,
   selectComposerTargetRequest,
   selectCurrentMessageList,
@@ -155,6 +156,9 @@ import { areAiChatStylesEqual } from '../../util/aiComposeTones';
 import { areDeepEqual } from '../../util/areDeepEqual';
 import { revokeAttachmentUrls } from '../../util/attachments';
 import {
+  BOBR_PLOTINA_FRAMES, BOBR_PLOTINA_SENDING_FRAME, isBobrPlotinaCommand,
+} from '../../util/bobrPlotina';
+import {
   IS_ANDROID, IS_IOS, IS_TOUCH_ENV, IS_VIDEO_RECORDING_SUPPORTED, IS_VOICE_RECORDING_SUPPORTED,
 } from '../../util/browser/windowEnvironment';
 import buildClassName from '../../util/buildClassName';
@@ -166,6 +170,8 @@ import calcTextLineHeightAndCount from '../../util/element/calcTextLineHeightAnd
 import { isUserId } from '../../util/entities/ids';
 import { fetchBlob } from '../../util/files';
 import focusEditableElement from '../../util/focusEditableElement';
+import generateUniqueId from '../../util/generateUniqueId';
+import { isLocalMessageId } from '../../util/keys/messageKey';
 import { formatStarsAsIcon } from '../../util/localization/format';
 import { fetch } from '../../util/mediaLoader';
 import { MEMO_EMPTY_ARRAY } from '../../util/memo';
@@ -175,6 +181,7 @@ import stopEvent from '../../util/stopEvent';
 import { getUtf8Length } from '../../util/text/textFormat';
 import { EMPTY_RICH_MEDIA_CAPTION } from '../../util/tiptap/richMedia';
 import windowSize from '../../util/windowSize';
+import { callApi } from '../../api/gramjs';
 import applyIosAutoCapitalizationFix from '../middle/composer/helpers/applyIosAutoCapitalizationFix';
 import buildAttachment, {
   buildAttachmentWithVideoCover,
@@ -182,7 +189,6 @@ import buildAttachment, {
   prepareAttachment,
   prepareAttachmentsToSend,
 } from '../middle/composer/helpers/buildAttachment';
-import { convertKeyboardLayoutInEditor } from '../middle/composer/helpers/keyboardLayout';
 import { parseCheckList } from '../middle/composer/helpers/parseCheckList';
 import { getRichMessageText } from '../middle/composer/helpers/richEditorComposer';
 import { armSendCollapseReserve } from '../middle/helpers/messageListReserves';
@@ -421,6 +427,32 @@ type ConvertedCheckListSource = {
 type ScheduledMessageArgs = TabState['contentToBeScheduled'] | {
   id: string; queryId: string; isSilent?: boolean;
 };
+
+const BOBR_PLOTINA_WAIT_INTERVAL_MS = 100;
+const BOBR_PLOTINA_WAIT_TIMEOUT_MS = 30000;
+const BOBR_PLOTINA_FRAME_DELAY_MS = 2200;
+
+function waitForBobrPlotinaDelay(milliseconds: number) {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
+}
+
+async function waitForBobrPlotinaServerMessage(chatId: string, clientMessageId: string) {
+  const deadline = Date.now() + BOBR_PLOTINA_WAIT_TIMEOUT_MS;
+
+  while (Date.now() < deadline) {
+    const messages = selectChatMessages(getGlobal(), chatId);
+    const serverMessage = Object.values(messages || {}).find((message) => (
+      !isLocalMessageId(message.id) && message.clientMessageId === clientMessageId
+    ));
+    if (serverMessage) return serverMessage;
+
+    await waitForBobrPlotinaDelay(BOBR_PLOTINA_WAIT_INTERVAL_MS);
+  }
+
+  return undefined;
+}
 
 const VOICE_RECORDING_FILENAME = 'wonderful-voice-message.ogg';
 // Must match the transition in `VoiceTranscription.module.scss`
@@ -848,13 +880,6 @@ const Composer = ({
     handleRichMediaFiles(files, undefined, undefined, shouldSendAsFile);
   });
   const getRichMessage = richEditor.getCurrentValue;
-
-  const handleKeyboardLayoutToggle = useLastCallback(() => {
-    if (!richEditor.editor) return;
-
-    convertKeyboardLayoutInEditor(richEditor.editor);
-    richEditor.focus();
-  });
 
   const getHasInputContent = useDerivedSignal(
     () => richEditor.isReady && !richEditor.isEmpty(),
@@ -1416,6 +1441,44 @@ const Composer = ({
     return true;
   });
 
+  const runBobrPlotina = useLastCallback(async () => {
+    if (!isInMessageList || !currentMessageList || editingMessage) return;
+
+    const clientMessageId = generateUniqueId();
+
+    sendMessageWithPrice({
+      messageList: currentMessageList,
+      text: BOBR_PLOTINA_SENDING_FRAME,
+      shouldClearDraft: true,
+      clientMessageId,
+    }, paidMessagesStars || 0);
+    clearSentDraft({ isLocalOnly: true });
+    requestMeasure(() => {
+      resetComposer();
+    });
+
+    try {
+      const serverMessage = await waitForBobrPlotinaServerMessage(chatId, clientMessageId);
+      if (!serverMessage) {
+        showNotification({ message: { key: 'GeneralError' } });
+        return;
+      }
+
+      for (const frame of BOBR_PLOTINA_FRAMES) {
+        await waitForBobrPlotinaDelay(BOBR_PLOTINA_FRAME_DELAY_MS);
+        const global = getGlobal();
+        const targetChat = selectChat(global, chatId);
+        // Always edit the server message created for the animation, never the Composer editing message.
+        const message = selectChatMessage(global, chatId, serverMessage.id);
+        if (!targetChat || !message) return;
+
+        await callApi('editMessage', { chat: targetChat, message, text: frame });
+      }
+    } catch {
+      showNotification({ message: { key: 'GeneralError' } });
+    }
+  });
+
   const validateRichMessageLimits = useLastCallback((value: ApiInputRichMessage) => {
     const usage = getRichMessageUsage(value);
 
@@ -1946,6 +2009,15 @@ const Composer = ({
       shouldSkipAiRewrite?: boolean,
     ) => {
       const richEditorValue = richEditor.getValue();
+      const formattedCommand = getRichInputAsFormatted(richEditorValue);
+      if (
+        isInMessageList && !storyId && !editingMessage && !currentAttachments.length
+        && formattedCommand && isBobrPlotinaCommand(formattedCommand.text.trim())
+      ) {
+        void runBobrPlotina();
+        return;
+      }
+
       const currentRichMessage = richEditorValue.blocks.length ? richEditorValue : undefined;
       const formattedRichMessage = currentRichMessage ? getRichInputAsFormatted(currentRichMessage) : undefined;
       const richMessageToSend = hasRichOnlyContent ? currentRichMessage : undefined;
@@ -3769,18 +3841,6 @@ const Composer = ({
             tabIndex={shouldShowAiButton && !isRichInputExpansionActive ? 0 : -1}
             onClick={handleOpenAiEditor}
           />
-          {isInMessageList && richEditor.isReady && (
-            <Button
-              size="smaller"
-              color="translucent"
-              className="keyboard-layout-button"
-              ariaLabel={lang('BobrGramKeyboardLayoutAria')}
-              disabled={isComposerBlocked || isAiRewriteActive}
-              onClick={handleKeyboardLayoutToggle}
-            >
-              {`⌨️ ${lang('BobrGramKeyboardLayout')}`}
-            </Button>
-          )}
           <MessageInput
             ref={inputRef}
             id={inputId}

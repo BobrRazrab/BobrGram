@@ -31,6 +31,7 @@ import selectViewableMedia from './helpers/getViewableMedia';
 import { getMediaViewerMedia } from './helpers/ghostAnimation';
 
 import useAppLayout from '../../hooks/useAppLayout';
+import useBobrGramMessageProtection from '../../hooks/useBobrGramMessageProtection';
 import useFlag from '../../hooks/useFlag';
 import useKeyboardShortcutHint from '../../hooks/useKeyboardShortcutHint';
 import useLang from '../../hooks/useLang';
@@ -87,7 +88,7 @@ const MediaViewerActions = ({
   chat,
   chatFullInfo,
   isChatProtected,
-  isProtected,
+  isProtected: isMessageProtected,
   canReportAvatar,
   canReportMessage,
   canDelete,
@@ -125,10 +126,12 @@ const MediaViewerActions = ({
 
   const isMessage = item?.type === 'message';
   const message = item?.type === 'message' ? item.message : undefined;
+  const pageMedia = item?.type === 'pageBlock' ? item.pageMedia : undefined;
+  const isProtectedForUi = useBobrGramMessageProtection(message, isMessageProtected, pageMedia?.isProtected);
 
   const { canSendPhotos, canSendVideos } = getAllowedAttachmentOptions(chat, chatFullInfo);
   const canEditViewedMedia = Boolean(
-    message && !message.isEphemeral && !message.isScheduled && !isMobile && !isProtected && !isChatProtected
+    message && !message.isEphemeral && !message.isScheduled && !isMobile && !isMessageProtected && !isChatProtected
     && message.chatId === chat?.id && canPost
     && (message.content.video ? canSendVideos : canSendPhotos)
     && canEditMediaInEditor(message),
@@ -235,7 +238,7 @@ const MediaViewerActions = ({
   }
 
   function renderDownloadButton() {
-    if (isProtected || item?.type === 'standalone') {
+    if (isProtectedForUi || item?.type === 'standalone') {
       return undefined;
     }
 
@@ -305,7 +308,7 @@ const MediaViewerActions = ({
         children: lang('Forward'),
       });
     }
-    if (!isProtected) {
+    if (!isProtectedForUi) {
       if (isVideo) {
         menuItems.push({
           icon: isDownloading ? 'close' : 'download',

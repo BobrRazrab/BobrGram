@@ -1,9 +1,15 @@
 import { throttleWithFullyIdle } from '../../../lib/teact/heavyAnimation';
 
 import type { ApiUserStatus } from '../../../api/types';
-import type { ActionReturnType } from '../../types';
+import type { RequiredGlobalActions } from '../../index';
+import type { ActionReturnType, GlobalState } from '../../types';
 
+import { isBobrOnlineWatchlistUser, isOnlineTrackerEnabled } from '../../../util/bobrGram';
+import { playBobrOnlineSignal } from '../../../util/bobrOnline';
 import { isUserId } from '../../../util/entities/ids';
+import { getCurrentTabId } from '../../../util/establishMultitabRole';
+import { getTranslationFn } from '../../../util/localization';
+import { getUserFullName } from '../../helpers/users';
 import { addActionHandler, getGlobal, setGlobal } from '../../index';
 import {
   deleteContact,
@@ -24,6 +30,28 @@ import {
 const updateStatusesOnFullyIdle = throttleWithFullyIdle(flushStatusUpdates);
 
 let pendingStatusUpdates: Record<string, ApiUserStatus> = {};
+
+function notifyAboutBobrOnlineTransition(
+  global: GlobalState, userId: string, status: ApiUserStatus, actions: RequiredGlobalActions,
+) {
+  if (status.type !== 'userStatusOnline' || !isUserId(userId) || userId === global.currentUserId) return;
+  if (!isOnlineTrackerEnabled() || !isBobrOnlineWatchlistUser(userId)) return;
+
+  // Status updates are throttled. Looking at both stores prevents a second alert for the same online update.
+  const previousStatus = pendingStatusUpdates[userId] || global.users.statusesById[userId];
+  if (previousStatus?.type === 'userStatusOnline') return;
+
+  const userName = getUserFullName(getTranslationFn(), selectUser(global, userId)) || userId;
+  actions.showNotification({
+    avatarPeerId: userId,
+    message: {
+      key: 'BobrGramOnlineNotification',
+      variables: { user: userName },
+    },
+    tabId: getCurrentTabId(),
+  });
+  playBobrOnlineSignal();
+}
 
 function flushStatusUpdates() {
   let global = getGlobal();
@@ -86,6 +114,7 @@ addActionHandler('apiUpdate', (global, actions, update): ActionReturnType => {
     }
 
     case 'updateUserStatus': {
+      notifyAboutBobrOnlineTransition(global, update.userId, update.status, actions);
       // Status updates come very often so we throttle them
       pendingStatusUpdates[update.userId] = update.status;
       updateStatusesOnFullyIdle();

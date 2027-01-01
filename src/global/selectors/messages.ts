@@ -31,6 +31,8 @@ import {
   SERVICE_NOTIFICATIONS_USER_ID,
   TMP_CHAT_ID,
 } from '../../config';
+import { isAntiRestrictEnabled } from '../../util/bobrGram';
+import { getBobrGramMessageProtection } from '../../util/bobrProtection';
 import { IS_TRANSLATION_SUPPORTED } from '../../util/browser/windowEnvironment';
 import { isUserId } from '../../util/entities/ids';
 import { getCurrentTabId } from '../../util/establishMultitabRole';
@@ -1417,6 +1419,12 @@ export function selectIsMessageProtected<T extends GlobalState>(global: T, messa
     message.isProtected || selectIsChatProtected(global, message.chatId) || hasMessageTtl(message)
     || getMessagePaidMedia(message)
   ));
+}
+
+export function selectIsMessageProtectedForUi<T extends GlobalState>(global: T, message?: ApiMessage) {
+  return getBobrGramMessageProtection(
+    message, selectIsMessageProtected(global, message), isAntiRestrictEnabled(),
+  );
 }
 
 export function selectIsChatProtected<T extends GlobalState>(global: T, chatId: string) {

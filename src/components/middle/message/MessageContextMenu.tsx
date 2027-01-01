@@ -97,7 +97,6 @@ type OwnProps = {
   canCopyLink?: boolean;
   canSelect?: boolean;
   canTranslate?: boolean;
-  canBobrTranslate?: boolean;
   canShowOriginal?: boolean;
   canSelectLanguage?: boolean;
   currentTranslationTone?: TranslationTone;
@@ -143,13 +142,13 @@ type OwnProps = {
   onCopyNumber?: NoneToVoidFunction;
   onDownload?: NoneToVoidFunction;
   onSaveGif?: NoneToVoidFunction;
+  onSaveToVault?: NoneToVoidFunction;
   onToggleMusicInProfile?: NoneToVoidFunction;
   onCancelVote?: NoneToVoidFunction;
   onClosePoll?: NoneToVoidFunction;
   onShowSeenBy?: NoneToVoidFunction;
   onShowReactors?: NoneToVoidFunction;
   onTranslate?: NoneToVoidFunction;
-  onBobrTranslate?: NoneToVoidFunction;
   onTranslateWithTone?: (tone: TranslationTone) => void;
   onShowOriginal?: NoneToVoidFunction;
   onSelectLanguage?: NoneToVoidFunction;
@@ -216,7 +215,6 @@ const MessageContextMenu = ({
   canRevote,
   canClosePoll,
   canTranslate,
-  canBobrTranslate,
   canShowOriginal,
   canSelectLanguage,
   currentTranslationTone,
@@ -253,6 +251,7 @@ const MessageContextMenu = ({
   onCopyNumber,
   onDownload,
   onSaveGif,
+  onSaveToVault,
   onToggleMusicInProfile,
   onCancelVote,
   onClosePoll,
@@ -264,7 +263,6 @@ const MessageContextMenu = ({
   onCopyMessages,
   onReactionPickerOpen,
   onTranslate,
-  onBobrTranslate,
   onTranslateWithTone,
   onShowOriginal,
   onSelectLanguage,
@@ -530,9 +528,6 @@ const MessageContextMenu = ({
         {canUnfaveSticker && (
           <MenuItem icon="star-regular" onClick={onUnfaveSticker}>{lang('StickersRemoveFromFavorites')}</MenuItem>
         )}
-        {canBobrTranslate && (
-          <MenuItem icon="language" onClick={onBobrTranslate}>{lang('BobrGramTranslate')}</MenuItem>
-        )}
         {canTranslate && (
           <MenuItem icon="language" onClick={() => onTranslate?.()}>{lang('AiMessageEditorTranslate')}</MenuItem>
         )}
@@ -606,6 +601,13 @@ const MessageContextMenu = ({
         {canPin && <MenuItem icon="pin" testId="message-pin" onClick={onPin}>{lang('DialogPin')}</MenuItem>}
         {canUnpin && <MenuItem icon="unpin" testId="message-unpin" onClick={onUnpin}>{lang('DialogUnpin')}</MenuItem>}
         {canSaveGif && <MenuItem icon="gifs" onClick={onSaveGif}>{lang('ContextSaveGif')}</MenuItem>}
+        <MenuItem
+          icon="archive"
+          testId="message-save-vault"
+          onClick={() => void onSaveToVault?.()}
+        >
+          {lang('BobrGramVaultSave')}
+        </MenuItem>
         {canManageMusicInProfile && (
           !isMusicProfileStatusLoaded ? (
             <MenuItem customIcon={<span className="profile-music-menu-icon-placeholder" />} disabled>
