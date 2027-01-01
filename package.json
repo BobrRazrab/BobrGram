@@ -8,6 +8,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "cross-env APP_ENV=development vite --mode development",
+    "build": "npm run build:production",
     "build:dev": "vite build --mode development",
     "build:staging": "cross-env APP_ENV=staging npm run build:dev",
     "build:production": "cross-env APP_ENV=production vite build",
@@ -111,6 +112,9 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/cli": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
     "@cryptography/aes": "^0.1.1",
     "@noble/ciphers": "2.5.0",
     "@tauri-apps/api": "^2.13.0",
@@ -141,6 +145,7 @@
     "css-tree": "3.2.1",
     "emoji-data-ios": "github:korenskoy/emoji-data-ios#d32a3ed2b4e8986abd8fac0ed471ddf38fa0408b",
     "fflate": "^0.8.4",
+    "highlight.js": "^11.11.2",
     "idb-keyval": "^6.3.0",
     "linkedom": "0.18.13",
     "lovely-chart": "^2.3.7",
